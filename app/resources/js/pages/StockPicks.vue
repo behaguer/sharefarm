@@ -1,0 +1,285 @@
+<script setup lang="ts">
+import AppLayout from '@/layouts/AppLayout.vue';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { dashboard, stockPicks } from '@/routes';
+import { type BreadcrumbItem } from '@/types';
+import { Head, useForm } from '@inertiajs/vue3';
+import { Search, X, TrendingUp, Building2 } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
+
+interface Ticker {
+    symbol: string;
+    display: string;
+    exchange: 'ASX' | 'NZX' | 'NASDAQ' | 'NYSE';
+    name: string;
+}
+
+interface Props {
+    asxTickers: Ticker[];
+    nzxTickers: Ticker[];
+    nasdaqTickers: Ticker[];
+    nyseTickers: Ticker[];
+    currentPicks: Ticker[];
+}
+
+const props = defineProps<Props>();
+
+const searchQuery = ref('');
+const selectedPicks = ref<Ticker[]>([...props.currentPicks]);
+
+const form = useForm({
+    picks: selectedPicks.value,
+});
+
+const breadcrumbs: BreadcrumbItem[] = [
+    {
+        title: 'Dashboard',
+        href: dashboard().url,
+    },
+    {
+        title: 'Stock Picks',
+        href: stockPicks().url,
+    },
+];
+
+// Combine all tickers for searching
+const allTickers = computed(() => [...props.asxTickers, ...props.nzxTickers, ...props.nasdaqTickers, ...props.nyseTickers]);
+
+// Filter tickers based on search query
+const filteredTickers = computed(() => {
+    if (!searchQuery.value) return allTickers.value;
+    
+    const query = searchQuery.value.toLowerCase();
+    return allTickers.value.filter(ticker =>
+        ticker.symbol.toLowerCase().includes(query) ||
+        ticker.display.toLowerCase().includes(query) ||
+        ticker.name.toLowerCase().includes(query)
+    );
+});
+
+// Check if ticker is already selected
+const isSelected = (ticker: Ticker) => {
+    return selectedPicks.value.some(pick => pick.display === ticker.display);
+};
+
+// Add ticker to picks
+const addTicker = (ticker: Ticker) => {
+    if (selectedPicks.value.length >= 5 || isSelected(ticker)) return;
+    
+    selectedPicks.value.push(ticker);
+    form.picks = selectedPicks.value;
+};
+
+// Remove ticker from picks
+const removeTicker = (ticker: Ticker) => {
+    selectedPicks.value = selectedPicks.value.filter(pick => pick.display !== ticker.display);
+    form.picks = selectedPicks.value;
+};
+
+// Save picks
+const savePicks = () => {
+    form.post(stockPicks().url, {
+        preserveScroll: true,
+    });
+};
+
+// Get exchange badge color
+const getExchangeBadgeVariant = (exchange: string) => {
+    switch (exchange) {
+        case 'ASX':
+            return 'default';
+        case 'NZX':
+            return 'secondary';
+        case 'NASDAQ':
+            return 'outline';
+        case 'NYSE':
+            return 'destructive';
+        default:
+            return 'default';
+    }
+};
+</script>
+
+<template>
+    <Head title="Stock Picks" />
+
+    <AppLayout :breadcrumbs="breadcrumbs">
+        <div class="flex h-full flex-1 flex-col gap-6 p-6">
+            <!-- Header -->
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold">Stock Picks</h1>
+                    <p class="text-muted-foreground">
+                        Select up to 5 stock tickers from ASX, NZX, NASDAQ, and NYSE exchanges
+                    </p>
+                </div>
+                <Button 
+                    @click="savePicks" 
+                    :disabled="selectedPicks.length === 0 || form.processing"
+                    class="min-w-[100px]"
+                >
+                    {{ form.processing ? 'Saving...' : 'Save Picks' }}
+                </Button>
+            </div>
+
+            <div class="grid gap-6 lg:grid-cols-3">
+                <!-- Current Picks -->
+                <div class="lg:col-span-1">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle class="flex items-center gap-2">
+                                <TrendingUp class="h-5 w-5" />
+                                Your Picks
+                            </CardTitle>
+                            <CardDescription>
+                                {{ selectedPicks.length }}/5 stocks selected
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-3">
+                            <div v-if="selectedPicks.length === 0" class="text-center py-8 text-muted-foreground">
+                                No stocks selected yet
+                            </div>
+                            
+                            <div
+                                v-for="pick in selectedPicks"
+                                :key="pick.display"
+                                class="flex items-center justify-between rounded-lg border p-3"
+                            >
+                                <div class="flex items-center gap-3">
+                                    <Building2 class="h-4 w-4 text-muted-foreground" />
+                                    <div>
+                                        <div class="font-medium">{{ pick.display }}</div>
+                                        <Badge :variant="getExchangeBadgeVariant(pick.exchange)" class="text-xs">
+                                            {{ pick.exchange }}
+                                        </Badge>
+                                    </div>
+                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    @click="removeTicker(pick)"
+                                    class="h-8 w-8 p-0"
+                                >
+                                    <X class="h-4 w-4" />
+                                </Button>
+                            </div>
+                            
+                            <div v-if="selectedPicks.length > 0 && selectedPicks.length < 5" 
+                                 class="text-sm text-muted-foreground text-center pt-2">
+                                You can select {{ 5 - selectedPicks.length }} more {{ selectedPicks.length === 4 ? 'stock' : 'stocks' }}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- Available Stocks -->
+                <div class="lg:col-span-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Available Stocks</CardTitle>
+                            <CardDescription>
+                                Search and select from {{ allTickers.length }} available tickers
+                            </CardDescription>
+                            
+                            <!-- Search -->
+                            <div class="relative">
+                                <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    v-model="searchQuery"
+                                    placeholder="Search tickers (e.g., AAPL, CBA, AIR)..."
+                                    class="pl-9"
+                                />
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <!-- Exchange Stats -->
+                            <div class="flex flex-wrap gap-4 mb-4 text-sm text-muted-foreground">
+                                <div class="flex items-center gap-1">
+                                    <Badge variant="default" class="text-xs">ASX</Badge>
+                                    {{ asxTickers.length }} tickers
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <Badge variant="secondary" class="text-xs">NZX</Badge>
+                                    {{ nzxTickers.length }} tickers
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <Badge variant="outline" class="text-xs">NASDAQ</Badge>
+                                    {{ nasdaqTickers.length }} tickers
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <Badge variant="destructive" class="text-xs">NYSE</Badge>
+                                    {{ nyseTickers.length }} tickers
+                                </div>
+                            </div>
+                            
+                            <Separator class="mb-4" />
+                            
+                            <!-- Ticker Grid -->
+                            <div class="grid gap-2 max-h-[500px] overflow-y-auto">
+                                <div
+                                    v-for="ticker in filteredTickers.slice(0, 50)"
+                                    :key="ticker.display"
+                                    :class="[
+                                        'flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted/50',
+                                        isSelected(ticker) ? 'bg-muted border-primary' : '',
+                                        selectedPicks.length >= 5 && !isSelected(ticker) ? 'opacity-50' : ''
+                                    ]"
+                                >
+                                    <div class="flex items-center gap-3">
+                                        <Building2 class="h-4 w-4 text-muted-foreground" />
+                                        <div>
+                                            <div class="font-medium">{{ ticker.display }}</div>
+                                            <div class="text-sm text-muted-foreground">{{ ticker.symbol }}</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex items-center gap-2">
+                                        <Badge :variant="getExchangeBadgeVariant(ticker.exchange)" class="text-xs">
+                                            {{ ticker.exchange }}
+                                        </Badge>
+                                        
+                                        <Button
+                                            v-if="!isSelected(ticker)"
+                                            variant="outline"
+                                            size="sm"
+                                            @click="addTicker(ticker)"
+                                            :disabled="selectedPicks.length >= 5"
+                                            class="h-8"
+                                        >
+                                            Add
+                                        </Button>
+                                        
+                                        <Button
+                                            v-else
+                                            variant="secondary"
+                                            size="sm"
+                                            @click="removeTicker(ticker)"
+                                            class="h-8"
+                                        >
+                                            Remove
+                                        </Button>
+                                    </div>
+                                </div>
+                                
+                                <div v-if="filteredTickers.length > 50" 
+                                     class="text-center text-sm text-muted-foreground py-4">
+                                    Showing first 50 results. Use search to narrow down options.
+                                </div>
+                                
+                                <div v-if="filteredTickers.length === 0" 
+                                     class="text-center py-8 text-muted-foreground">
+                                    No tickers found for "{{ searchQuery }}"
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </div>
+    </AppLayout>
+</template>
