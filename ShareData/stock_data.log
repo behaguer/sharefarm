@@ -1,0 +1,434 @@
+2025-11-23 14:30:12,388 - __main__ - INFO - Updating ticker: xro.ax
+2025-11-23 14:30:12,388 - stock_processor - INFO - Updating data for ticker: xro.ax
+2025-11-23 14:30:12,388 - stock_processor - INFO - Processing 1 tickers
+2025-11-23 14:30:12,389 - stock_processor - INFO - Processing batch 1: tickers 1 to 1
+2025-11-23 14:30:12,389 - stock_data - INFO - Fetching data for xro.ax
+2025-11-23 14:30:13,130 - stock_data - INFO - Retrieved 14 days of data for xro.ax
+2025-11-23 14:30:13,155 - mysql.connector - INFO - package: mysql.connector.plugins
+2025-11-23 14:30:13,155 - mysql.connector - INFO - plugin_name: mysql_native_password
+2025-11-23 14:30:13,156 - mysql.connector - INFO - AUTHENTICATION_PLUGIN_CLASS: MySQLNativePasswordAuthPlugin
+2025-11-23 14:30:13,161 - database - INFO - Saved 0 records for xro.ax to database
+2025-11-23 14:30:24,209 - __main__ - INFO - Updating ticker: aapl
+2025-11-23 14:30:24,210 - stock_processor - INFO - Updating data for ticker: aapl
+2025-11-23 14:30:24,210 - stock_processor - INFO - Processing 1 tickers
+2025-11-23 14:30:24,210 - stock_processor - INFO - Processing batch 1: tickers 1 to 1
+2025-11-23 14:30:24,210 - stock_data - INFO - Fetching data for aapl
+2025-11-23 14:30:25,073 - stock_data - INFO - Retrieved 14 days of data for aapl
+2025-11-23 14:30:25,092 - mysql.connector - INFO - package: mysql.connector.plugins
+2025-11-23 14:30:25,093 - mysql.connector - INFO - plugin_name: mysql_native_password
+2025-11-23 14:30:25,094 - mysql.connector - INFO - AUTHENTICATION_PLUGIN_CLASS: MySQLNativePasswordAuthPlugin
+2025-11-23 14:30:25,101 - database - INFO - Saved 0 records for aapl to database
+2025-11-23 14:30:35,217 - __main__ - INFO - Updating ticker: AA
+2025-11-23 14:30:35,217 - stock_processor - INFO - Updating data for ticker: AA
+2025-11-23 14:30:35,217 - stock_processor - INFO - Processing 1 tickers
+2025-11-23 14:30:35,217 - stock_processor - INFO - Processing batch 1: tickers 1 to 1
+2025-11-23 14:30:35,217 - stock_data - INFO - Fetching data for AA
+2025-11-23 14:30:36,364 - stock_data - INFO - Retrieved 14 days of data for AA
+2025-11-23 14:30:36,383 - mysql.connector - INFO - package: mysql.connector.plugins
+2025-11-23 14:30:36,383 - mysql.connector - INFO - plugin_name: mysql_native_password
+2025-11-23 14:30:36,384 - mysql.connector - INFO - AUTHENTICATION_PLUGIN_CLASS: MySQLNativePasswordAuthPlugin
+2025-11-23 14:30:36,389 - database - INFO - Saved 14 records for AA to database
+2025-11-23 14:30:40,163 - __main__ - INFO - Updating ticker: AAPL
+2025-11-23 14:30:40,163 - stock_processor - INFO - Updating data for ticker: AAPL
+2025-11-23 14:30:40,163 - stock_processor - INFO - Processing 1 tickers
+2025-11-23 14:30:40,163 - stock_processor - INFO - Processing batch 1: tickers 1 to 1
+2025-11-23 14:30:40,163 - stock_data - INFO - Fetching data for AAPL
+2025-11-23 14:30:40,976 - stock_data - INFO - Retrieved 14 days of data for AAPL
+2025-11-23 14:30:40,995 - mysql.connector - INFO - package: mysql.connector.plugins
+2025-11-23 14:30:40,995 - mysql.connector - INFO - plugin_name: mysql_native_password
+2025-11-23 14:30:40,996 - mysql.connector - INFO - AUTHENTICATION_PLUGIN_CLASS: MySQLNativePasswordAuthPlugin
+2025-11-23 14:30:41,002 - database - INFO - Saved 0 records for AAPL to database
+2025-11-23 14:37:00,323 - stock_processor - INFO - Processing custom ticker list from: _tickers.py
+2025-11-23 14:37:00,323 - stock_data - INFO - Loaded 61 tickers from _tickers.py
+2025-11-23 14:37:00,324 - stock_processor - INFO - Processing 61 tickers
+2025-11-23 14:37:00,324 - stock_processor - INFO - Processing batch 1: tickers 1 to 10
+2025-11-23 14:37:00,324 - stock_data - INFO - Fetching data for AAPL
+2025-11-23 14:37:01,522 - stock_data - INFO - Retrieved 14 days of data for AAPL
+2025-11-23 14:37:01,523 - stock_data - INFO - Fetching data for ACBFF
+2025-11-23 14:37:03,310 - yfinance - ERROR - $ACBFF: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:03,310 - stock_data - WARNING - No data found for ticker ACBFF. It may be delisted.
+2025-11-23 14:37:03,311 - stock_data - INFO - Fetching data for AGL.AX
+2025-11-23 14:37:03,540 - stock_data - INFO - Retrieved 14 days of data for AGL.AX
+2025-11-23 14:37:03,540 - stock_data - INFO - Fetching data for AJX.AX
+2025-11-23 14:37:03,714 - stock_data - INFO - Retrieved 14 days of data for AJX.AX
+2025-11-23 14:37:03,714 - stock_data - INFO - Fetching data for ALL.AX
+2025-11-23 14:37:03,944 - stock_data - INFO - Retrieved 14 days of data for ALL.AX
+2025-11-23 14:37:03,944 - stock_data - INFO - Fetching data for AMS:INGA
+2025-11-23 14:37:05,243 - yfinance - ERROR - HTTP Error 404: {"quoteSummary":{"result":null,"error":{"code":"Not Found","description":"Quote not found for symbol: AMS:INGA"}}}
+2025-11-23 14:37:06,368 - yfinance - ERROR - $AMS:INGA: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:06,369 - stock_data - WARNING - No data found for ticker AMS:INGA. It may be delisted.
+2025-11-23 14:37:06,369 - stock_data - INFO - Fetching data for AMZN
+2025-11-23 14:37:06,530 - stock_data - INFO - Retrieved 14 days of data for AMZN
+2025-11-23 14:37:06,530 - stock_data - INFO - Fetching data for ANZ.AX
+2025-11-23 14:37:06,767 - stock_data - INFO - Retrieved 14 days of data for ANZ.AX
+2025-11-23 14:37:06,767 - stock_data - INFO - Fetching data for BCT.AX
+2025-11-23 14:37:08,096 - yfinance - ERROR - $BCT.AX: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:08,096 - stock_data - WARNING - No data found for ticker BCT.AX. It may be delisted.
+2025-11-23 14:37:08,097 - stock_data - INFO - Fetching data for BRN.AX
+2025-11-23 14:37:08,263 - stock_data - INFO - Retrieved 14 days of data for BRN.AX
+2025-11-23 14:37:08,287 - mysql.connector - INFO - package: mysql.connector.plugins
+2025-11-23 14:37:08,287 - mysql.connector - INFO - plugin_name: mysql_native_password
+2025-11-23 14:37:08,288 - mysql.connector - INFO - AUTHENTICATION_PLUGIN_CLASS: MySQLNativePasswordAuthPlugin
+2025-11-23 14:37:08,293 - database - INFO - Saved 14 records for AAPL to database
+2025-11-23 14:37:08,298 - database - INFO - Saved 14 records for AGL.AX to database
+2025-11-23 14:37:08,302 - database - INFO - Saved 14 records for AJX.AX to database
+2025-11-23 14:37:08,307 - database - INFO - Saved 14 records for ALL.AX to database
+2025-11-23 14:37:08,312 - database - INFO - Saved 14 records for AMZN to database
+2025-11-23 14:37:08,316 - database - INFO - Saved 14 records for ANZ.AX to database
+2025-11-23 14:37:08,321 - database - INFO - Saved 14 records for BRN.AX to database
+2025-11-23 14:37:08,322 - stock_processor - INFO - Processing batch 2: tickers 11 to 20
+2025-11-23 14:37:08,322 - stock_data - INFO - Fetching data for CBA.AX
+2025-11-23 14:37:08,552 - stock_data - INFO - Retrieved 14 days of data for CBA.AX
+2025-11-23 14:37:08,552 - stock_data - INFO - Fetching data for CSL.AX
+2025-11-23 14:37:08,766 - stock_data - INFO - Retrieved 14 days of data for CSL.AX
+2025-11-23 14:37:08,766 - stock_data - INFO - Fetching data for D13.AX
+2025-11-23 14:37:09,126 - yfinance - ERROR - $D13.AX: possibly delisted; no price data found  (period=14d)
+2025-11-23 14:37:09,126 - stock_data - WARNING - No data found for ticker D13.AX. It may be delisted.
+2025-11-23 14:37:09,126 - stock_data - INFO - Fetching data for DTZ.AX
+2025-11-23 14:37:09,306 - stock_data - INFO - Retrieved 14 days of data for DTZ.AX
+2025-11-23 14:37:09,306 - stock_data - INFO - Fetching data for EPA:UBI
+2025-11-23 14:37:11,236 - yfinance - ERROR - $EPA:UBI: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:11,237 - stock_data - WARNING - No data found for ticker EPA:UBI. It may be delisted.
+2025-11-23 14:37:11,237 - stock_data - INFO - Fetching data for FPH.NZ
+2025-11-23 14:37:11,447 - stock_data - INFO - Retrieved 14 days of data for FPH.NZ
+2025-11-23 14:37:11,448 - stock_data - INFO - Fetching data for FUJIY
+2025-11-23 14:37:11,679 - stock_data - INFO - Retrieved 14 days of data for FUJIY
+2025-11-23 14:37:11,679 - stock_data - INFO - Fetching data for GXY.AX
+2025-11-23 14:37:13,174 - yfinance - ERROR - $GXY.AX: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:13,174 - stock_data - WARNING - No data found for ticker GXY.AX. It may be delisted.
+2025-11-23 14:37:13,175 - stock_data - INFO - Fetching data for HKG:0700
+2025-11-23 14:37:14,409 - yfinance - ERROR - $HKG:0700: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:14,410 - stock_data - WARNING - No data found for ticker HKG:0700. It may be delisted.
+2025-11-23 14:37:14,410 - stock_data - INFO - Fetching data for HKG:2318
+2025-11-23 14:37:15,815 - yfinance - ERROR - $HKG:2318: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:15,816 - stock_data - WARNING - No data found for ticker HKG:2318. It may be delisted.
+2025-11-23 14:37:15,822 - database - INFO - Saved 14 records for CBA.AX to database
+2025-11-23 14:37:15,827 - database - INFO - Saved 14 records for CSL.AX to database
+2025-11-23 14:37:15,833 - database - INFO - Saved 14 records for DTZ.AX to database
+2025-11-23 14:37:15,837 - database - INFO - Saved 14 records for FPH.NZ to database
+2025-11-23 14:37:15,842 - database - INFO - Saved 14 records for FUJIY to database
+2025-11-23 14:37:15,843 - stock_processor - INFO - Processing batch 3: tickers 21 to 30
+2025-11-23 14:37:15,843 - stock_data - INFO - Fetching data for KGN.AX
+2025-11-23 14:37:16,026 - stock_data - INFO - Retrieved 14 days of data for KGN.AX
+2025-11-23 14:37:16,027 - stock_data - INFO - Fetching data for LON:KWS
+2025-11-23 14:37:17,363 - yfinance - ERROR - $LON:KWS: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:17,363 - stock_data - WARNING - No data found for ticker LON:KWS. It may be delisted.
+2025-11-23 14:37:17,364 - stock_data - INFO - Fetching data for MMM
+2025-11-23 14:37:17,626 - stock_data - INFO - Retrieved 14 days of data for MMM
+2025-11-23 14:37:17,626 - stock_data - INFO - Fetching data for AMD
+2025-11-23 14:37:17,807 - stock_data - INFO - Retrieved 14 days of data for AMD
+2025-11-23 14:37:17,807 - stock_data - INFO - Fetching data for EA
+2025-11-23 14:37:17,979 - stock_data - INFO - Retrieved 14 days of data for EA
+2025-11-23 14:37:17,979 - stock_data - INFO - Fetching data for ETSY
+2025-11-23 14:37:18,152 - stock_data - INFO - Retrieved 14 days of data for ETSY
+2025-11-23 14:37:18,152 - stock_data - INFO - Fetching data for FB
+2025-11-23 14:37:18,314 - stock_data - INFO - Retrieved 14 days of data for FB
+2025-11-23 14:37:18,314 - stock_data - INFO - Fetching data for GLUU
+2025-11-23 14:37:19,621 - yfinance - ERROR - $GLUU: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:19,622 - stock_data - WARNING - No data found for ticker GLUU. It may be delisted.
+2025-11-23 14:37:19,622 - stock_data - INFO - Fetching data for LLNW
+2025-11-23 14:37:20,912 - yfinance - ERROR - $LLNW: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:20,912 - stock_data - WARNING - No data found for ticker LLNW. It may be delisted.
+2025-11-23 14:37:20,912 - stock_data - INFO - Fetching data for MNST
+2025-11-23 14:37:21,091 - stock_data - INFO - Retrieved 14 days of data for MNST
+2025-11-23 14:37:21,097 - database - INFO - Saved 14 records for KGN.AX to database
+2025-11-23 14:37:21,102 - database - INFO - Saved 14 records for MMM to database
+2025-11-23 14:37:21,107 - database - INFO - Saved 14 records for AMD to database
+2025-11-23 14:37:21,112 - database - INFO - Saved 14 records for EA to database
+2025-11-23 14:37:21,117 - database - INFO - Saved 14 records for ETSY to database
+2025-11-23 14:37:21,122 - database - INFO - Saved 14 records for FB to database
+2025-11-23 14:37:21,126 - database - INFO - Saved 14 records for MNST to database
+2025-11-23 14:37:21,127 - stock_processor - INFO - Processing batch 4: tickers 31 to 40
+2025-11-23 14:37:21,127 - stock_data - INFO - Fetching data for MSFT
+2025-11-23 14:37:21,309 - stock_data - INFO - Retrieved 14 days of data for MSFT
+2025-11-23 14:37:21,309 - stock_data - INFO - Fetching data for MTBC
+2025-11-23 14:37:22,644 - yfinance - ERROR - $MTBC: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:22,644 - stock_data - WARNING - No data found for ticker MTBC. It may be delisted.
+2025-11-23 14:37:22,645 - stock_data - INFO - Fetching data for MU
+2025-11-23 14:37:22,862 - stock_data - INFO - Retrieved 14 days of data for MU
+2025-11-23 14:37:22,863 - stock_data - INFO - Fetching data for NFLX
+2025-11-23 14:37:23,057 - stock_data - INFO - Retrieved 14 days of data for NFLX
+2025-11-23 14:37:23,057 - stock_data - INFO - Fetching data for NVDA
+2025-11-23 14:37:23,238 - stock_data - INFO - Retrieved 14 days of data for NVDA
+2025-11-23 14:37:23,238 - stock_data - INFO - Fetching data for ON
+2025-11-23 14:37:23,432 - stock_data - INFO - Retrieved 14 days of data for ON
+2025-11-23 14:37:23,432 - stock_data - INFO - Fetching data for SRRA
+2025-11-23 14:37:24,731 - yfinance - ERROR - $SRRA: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:24,731 - stock_data - WARNING - No data found for ticker SRRA. It may be delisted.
+2025-11-23 14:37:24,732 - stock_data - INFO - Fetching data for TSLA
+2025-11-23 14:37:24,916 - stock_data - INFO - Retrieved 14 days of data for TSLA
+2025-11-23 14:37:24,916 - stock_data - INFO - Fetching data for TTWO
+2025-11-23 14:37:25,080 - stock_data - INFO - Retrieved 14 days of data for TTWO
+2025-11-23 14:37:25,080 - stock_data - INFO - Fetching data for WATT
+2025-11-23 14:37:25,248 - stock_data - INFO - Retrieved 14 days of data for WATT
+2025-11-23 14:37:25,253 - database - INFO - Saved 14 records for MSFT to database
+2025-11-23 14:37:25,259 - database - INFO - Saved 14 records for MU to database
+2025-11-23 14:37:25,264 - database - INFO - Saved 14 records for NFLX to database
+2025-11-23 14:37:25,269 - database - INFO - Saved 14 records for NVDA to database
+2025-11-23 14:37:25,276 - database - INFO - Saved 14 records for ON to database
+2025-11-23 14:37:25,281 - database - INFO - Saved 14 records for TSLA to database
+2025-11-23 14:37:25,286 - database - INFO - Saved 14 records for TTWO to database
+2025-11-23 14:37:25,292 - database - INFO - Saved 14 records for WATT to database
+2025-11-23 14:37:25,292 - stock_processor - INFO - Processing batch 5: tickers 41 to 50
+2025-11-23 14:37:25,292 - stock_data - INFO - Fetching data for NTDOY
+2025-11-23 14:37:25,495 - stock_data - INFO - Retrieved 14 days of data for NTDOY
+2025-11-23 14:37:25,496 - stock_data - INFO - Fetching data for NVDA
+2025-11-23 14:37:25,552 - stock_data - INFO - Retrieved 14 days of data for NVDA
+2025-11-23 14:37:25,553 - stock_data - INFO - Fetching data for BA
+2025-11-23 14:37:25,814 - stock_data - INFO - Retrieved 14 days of data for BA
+2025-11-23 14:37:25,814 - stock_data - INFO - Fetching data for BABA
+2025-11-23 14:37:25,968 - stock_data - INFO - Retrieved 14 days of data for BABA
+2025-11-23 14:37:25,969 - stock_data - INFO - Fetching data for BR
+2025-11-23 14:37:26,160 - stock_data - INFO - Retrieved 14 days of data for BR
+2025-11-23 14:37:26,160 - stock_data - INFO - Fetching data for DIS
+2025-11-23 14:37:26,404 - stock_data - INFO - Retrieved 14 days of data for DIS
+2025-11-23 14:37:26,404 - stock_data - INFO - Fetching data for F
+2025-11-23 14:37:26,651 - stock_data - INFO - Retrieved 14 days of data for F
+2025-11-23 14:37:26,651 - stock_data - INFO - Fetching data for KO
+2025-11-23 14:37:26,895 - stock_data - INFO - Retrieved 14 days of data for KO
+2025-11-23 14:37:26,896 - stock_data - INFO - Fetching data for MCD
+2025-11-23 14:37:27,188 - stock_data - INFO - Retrieved 14 days of data for MCD
+2025-11-23 14:37:27,188 - stock_data - INFO - Fetching data for SNAP
+2025-11-23 14:37:27,335 - stock_data - INFO - Retrieved 14 days of data for SNAP
+2025-11-23 14:37:27,341 - database - INFO - Saved 14 records for NTDOY to database
+2025-11-23 14:37:27,347 - database - INFO - Saved 0 records for NVDA to database
+2025-11-23 14:37:27,352 - database - INFO - Saved 14 records for BA to database
+2025-11-23 14:37:27,356 - database - INFO - Saved 14 records for BABA to database
+2025-11-23 14:37:27,361 - database - INFO - Saved 14 records for BR to database
+2025-11-23 14:37:27,366 - database - INFO - Saved 14 records for DIS to database
+2025-11-23 14:37:27,371 - database - INFO - Saved 14 records for F to database
+2025-11-23 14:37:27,375 - database - INFO - Saved 14 records for KO to database
+2025-11-23 14:37:27,379 - database - INFO - Saved 14 records for MCD to database
+2025-11-23 14:37:27,384 - database - INFO - Saved 14 records for SNAP to database
+2025-11-23 14:37:27,384 - stock_processor - INFO - Processing batch 6: tickers 51 to 60
+2025-11-23 14:37:27,384 - stock_data - INFO - Fetching data for WYN
+2025-11-23 14:37:27,570 - yfinance - ERROR - $WYN: possibly delisted; no price data found  (period=14d)
+2025-11-23 14:37:27,570 - stock_data - WARNING - No data found for ticker WYN. It may be delisted.
+2025-11-23 14:37:27,571 - stock_data - INFO - Fetching data for FPH.NZ
+2025-11-23 14:37:27,785 - stock_data - INFO - Retrieved 14 days of data for FPH.NZ
+2025-11-23 14:37:27,786 - stock_data - INFO - Fetching data for OTCMKTS:INWP
+2025-11-23 14:37:29,275 - yfinance - ERROR - $OTCMKTS:INWP: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:29,276 - stock_data - WARNING - No data found for ticker OTCMKTS:INWP. It may be delisted.
+2025-11-23 14:37:29,276 - stock_data - INFO - Fetching data for OTCMKTS:VBIO
+2025-11-23 14:37:30,587 - yfinance - ERROR - $OTCMKTS:VBIO: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:30,588 - stock_data - WARNING - No data found for ticker OTCMKTS:VBIO. It may be delisted.
+2025-11-23 14:37:30,588 - stock_data - INFO - Fetching data for PLS.AX
+2025-11-23 14:37:30,743 - stock_data - INFO - Retrieved 14 days of data for PLS.AX
+2025-11-23 14:37:30,743 - stock_data - INFO - Fetching data for PPH.NZ
+2025-11-23 14:37:32,241 - yfinance - ERROR - $PPH.NZ: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:37:32,241 - stock_data - WARNING - No data found for ticker PPH.NZ. It may be delisted.
+2025-11-23 14:37:32,241 - stock_data - INFO - Fetching data for RBD.NZ
+2025-11-23 14:37:32,439 - stock_data - INFO - Retrieved 14 days of data for RBD.NZ
+2025-11-23 14:37:32,439 - stock_data - INFO - Fetching data for RHC.AX
+2025-11-23 14:37:32,635 - stock_data - INFO - Retrieved 14 days of data for RHC.AX
+2025-11-23 14:37:32,636 - stock_data - INFO - Fetching data for SKO.NZ
+2025-11-23 14:37:33,046 - stock_data - INFO - Retrieved 14 days of data for SKO.NZ
+2025-11-23 14:37:33,047 - stock_data - INFO - Fetching data for STA.AX
+2025-11-23 14:37:33,201 - yfinance - ERROR - $STA.AX: possibly delisted; no price data found  (period=14d)
+2025-11-23 14:37:33,201 - stock_data - WARNING - No data found for ticker STA.AX. It may be delisted.
+2025-11-23 14:37:33,207 - database - INFO - Saved 0 records for FPH.NZ to database
+2025-11-23 14:37:33,212 - database - INFO - Saved 14 records for PLS.AX to database
+2025-11-23 14:37:33,216 - database - INFO - Saved 14 records for RBD.NZ to database
+2025-11-23 14:37:33,221 - database - INFO - Saved 14 records for RHC.AX to database
+2025-11-23 14:37:33,226 - database - INFO - Saved 14 records for SKO.NZ to database
+2025-11-23 14:37:33,226 - stock_processor - INFO - Processing batch 7: tickers 61 to 61
+2025-11-23 14:37:33,226 - stock_data - INFO - Fetching data for XRO.NZ
+2025-11-23 14:37:33,387 - yfinance - ERROR - $XRO.NZ: possibly delisted; no price data found  (period=14d)
+2025-11-23 14:37:33,387 - stock_data - WARNING - No data found for ticker XRO.NZ. It may be delisted.
+2025-11-23 14:39:03,980 - stock_processor - INFO - Processing custom ticker list from: _tickers.py
+2025-11-23 14:39:03,980 - stock_data - INFO - Loaded 61 tickers from _tickers.py
+2025-11-23 14:39:03,980 - stock_processor - INFO - Processing 61 tickers
+2025-11-23 14:39:03,980 - stock_processor - INFO - Processing batch 1: tickers 1 to 10
+2025-11-23 14:39:03,981 - stock_data - INFO - Fetching data for AAPL
+2025-11-23 14:39:04,913 - stock_data - INFO - Retrieved 14 days of data for AAPL
+2025-11-23 14:39:04,913 - stock_data - INFO - Fetching data for ACBFF
+2025-11-23 14:39:06,450 - yfinance - ERROR - $ACBFF: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:06,451 - stock_data - WARNING - No data found for ticker ACBFF. It may be delisted.
+2025-11-23 14:39:06,451 - stock_data - INFO - Fetching data for AGL.AX
+2025-11-23 14:39:06,602 - stock_data - INFO - Retrieved 14 days of data for AGL.AX
+2025-11-23 14:39:06,602 - stock_data - INFO - Fetching data for AJX.AX
+2025-11-23 14:39:06,822 - stock_data - INFO - Retrieved 14 days of data for AJX.AX
+2025-11-23 14:39:06,822 - stock_data - INFO - Fetching data for ALL.AX
+2025-11-23 14:39:06,991 - stock_data - INFO - Retrieved 14 days of data for ALL.AX
+2025-11-23 14:39:06,991 - stock_data - INFO - Fetching data for AMS:INGA
+2025-11-23 14:39:08,107 - yfinance - ERROR - HTTP Error 404: {"quoteSummary":{"result":null,"error":{"code":"Not Found","description":"Quote not found for symbol: AMS:INGA"}}}
+2025-11-23 14:39:08,918 - yfinance - ERROR - $AMS:INGA: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:08,918 - stock_data - WARNING - No data found for ticker AMS:INGA. It may be delisted.
+2025-11-23 14:39:08,919 - stock_data - INFO - Fetching data for AMZN
+2025-11-23 14:39:09,093 - stock_data - INFO - Retrieved 14 days of data for AMZN
+2025-11-23 14:39:09,093 - stock_data - INFO - Fetching data for ANZ.AX
+2025-11-23 14:39:09,285 - stock_data - INFO - Retrieved 14 days of data for ANZ.AX
+2025-11-23 14:39:09,285 - stock_data - INFO - Fetching data for BCT.AX
+2025-11-23 14:39:10,385 - yfinance - ERROR - $BCT.AX: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:10,386 - stock_data - WARNING - No data found for ticker BCT.AX. It may be delisted.
+2025-11-23 14:39:10,386 - stock_data - INFO - Fetching data for BRN.AX
+2025-11-23 14:39:10,517 - stock_data - INFO - Retrieved 14 days of data for BRN.AX
+2025-11-23 14:39:10,541 - mysql.connector - INFO - package: mysql.connector.plugins
+2025-11-23 14:39:10,541 - mysql.connector - INFO - plugin_name: mysql_native_password
+2025-11-23 14:39:10,542 - mysql.connector - INFO - AUTHENTICATION_PLUGIN_CLASS: MySQLNativePasswordAuthPlugin
+2025-11-23 14:39:10,547 - database - INFO - Saved 14 records for AAPL to database
+2025-11-23 14:39:10,552 - database - INFO - Saved 14 records for AGL.AX to database
+2025-11-23 14:39:10,557 - database - INFO - Saved 14 records for AJX.AX to database
+2025-11-23 14:39:10,562 - database - INFO - Saved 14 records for ALL.AX to database
+2025-11-23 14:39:10,567 - database - INFO - Saved 14 records for AMZN to database
+2025-11-23 14:39:10,571 - database - INFO - Saved 14 records for ANZ.AX to database
+2025-11-23 14:39:10,576 - database - INFO - Saved 14 records for BRN.AX to database
+2025-11-23 14:39:10,577 - stock_processor - INFO - Processing batch 2: tickers 11 to 20
+2025-11-23 14:39:10,577 - stock_data - INFO - Fetching data for CBA.AX
+2025-11-23 14:39:10,827 - stock_data - INFO - Retrieved 14 days of data for CBA.AX
+2025-11-23 14:39:10,827 - stock_data - INFO - Fetching data for CSL.AX
+2025-11-23 14:39:11,025 - stock_data - INFO - Retrieved 14 days of data for CSL.AX
+2025-11-23 14:39:11,025 - stock_data - INFO - Fetching data for D13.AX
+2025-11-23 14:39:11,153 - yfinance - ERROR - $D13.AX: possibly delisted; no price data found  (period=14d)
+2025-11-23 14:39:11,153 - stock_data - WARNING - No data found for ticker D13.AX. It may be delisted.
+2025-11-23 14:39:11,153 - stock_data - INFO - Fetching data for DTZ.AX
+2025-11-23 14:39:11,288 - stock_data - INFO - Retrieved 14 days of data for DTZ.AX
+2025-11-23 14:39:11,288 - stock_data - INFO - Fetching data for EPA:UBI
+2025-11-23 14:39:12,617 - yfinance - ERROR - $EPA:UBI: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:12,617 - stock_data - WARNING - No data found for ticker EPA:UBI. It may be delisted.
+2025-11-23 14:39:12,618 - stock_data - INFO - Fetching data for FPH.NZ
+2025-11-23 14:39:12,806 - stock_data - INFO - Retrieved 14 days of data for FPH.NZ
+2025-11-23 14:39:12,807 - stock_data - INFO - Fetching data for FUJIY
+2025-11-23 14:39:12,987 - stock_data - INFO - Retrieved 14 days of data for FUJIY
+2025-11-23 14:39:12,988 - stock_data - INFO - Fetching data for GXY.AX
+2025-11-23 14:39:14,116 - yfinance - ERROR - $GXY.AX: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:14,116 - stock_data - WARNING - No data found for ticker GXY.AX. It may be delisted.
+2025-11-23 14:39:14,117 - stock_data - INFO - Fetching data for HKG:0700
+2025-11-23 14:39:15,961 - yfinance - ERROR - $HKG:0700: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:15,962 - stock_data - WARNING - No data found for ticker HKG:0700. It may be delisted.
+2025-11-23 14:39:15,962 - stock_data - INFO - Fetching data for HKG:2318
+2025-11-23 14:39:17,082 - yfinance - ERROR - $HKG:2318: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:17,082 - stock_data - WARNING - No data found for ticker HKG:2318. It may be delisted.
+2025-11-23 14:39:17,089 - database - INFO - Saved 14 records for CBA.AX to database
+2025-11-23 14:39:17,094 - database - INFO - Saved 14 records for CSL.AX to database
+2025-11-23 14:39:17,099 - database - INFO - Saved 14 records for DTZ.AX to database
+2025-11-23 14:39:17,105 - database - INFO - Saved 14 records for FPH.NZ to database
+2025-11-23 14:39:17,110 - database - INFO - Saved 14 records for FUJIY to database
+2025-11-23 14:39:17,110 - stock_processor - INFO - Processing batch 3: tickers 21 to 30
+2025-11-23 14:39:17,110 - stock_data - INFO - Fetching data for KGN.AX
+2025-11-23 14:39:17,261 - stock_data - INFO - Retrieved 14 days of data for KGN.AX
+2025-11-23 14:39:17,261 - stock_data - INFO - Fetching data for LON:KWS
+2025-11-23 14:39:18,365 - yfinance - ERROR - $LON:KWS: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:18,366 - stock_data - WARNING - No data found for ticker LON:KWS. It may be delisted.
+2025-11-23 14:39:18,367 - stock_data - INFO - Fetching data for MMM
+2025-11-23 14:39:18,630 - stock_data - INFO - Retrieved 14 days of data for MMM
+2025-11-23 14:39:18,630 - stock_data - INFO - Fetching data for AMD
+2025-11-23 14:39:18,767 - stock_data - INFO - Retrieved 14 days of data for AMD
+2025-11-23 14:39:18,767 - stock_data - INFO - Fetching data for EA
+2025-11-23 14:39:18,902 - stock_data - INFO - Retrieved 14 days of data for EA
+2025-11-23 14:39:18,902 - stock_data - INFO - Fetching data for ETSY
+2025-11-23 14:39:19,036 - stock_data - INFO - Retrieved 14 days of data for ETSY
+2025-11-23 14:39:19,036 - stock_data - INFO - Fetching data for FB
+2025-11-23 14:39:19,173 - stock_data - INFO - Retrieved 14 days of data for FB
+2025-11-23 14:39:19,173 - stock_data - INFO - Fetching data for GLUU
+2025-11-23 14:39:20,319 - yfinance - ERROR - $GLUU: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:20,319 - stock_data - WARNING - No data found for ticker GLUU. It may be delisted.
+2025-11-23 14:39:20,319 - stock_data - INFO - Fetching data for LLNW
+2025-11-23 14:39:21,441 - yfinance - ERROR - $LLNW: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:21,442 - stock_data - WARNING - No data found for ticker LLNW. It may be delisted.
+2025-11-23 14:39:21,442 - stock_data - INFO - Fetching data for MNST
+2025-11-23 14:39:21,571 - stock_data - INFO - Retrieved 14 days of data for MNST
+2025-11-23 14:39:21,577 - database - INFO - Saved 14 records for KGN.AX to database
+2025-11-23 14:39:21,582 - database - INFO - Saved 14 records for MMM to database
+2025-11-23 14:39:21,587 - database - INFO - Saved 14 records for AMD to database
+2025-11-23 14:39:21,592 - database - INFO - Saved 14 records for EA to database
+2025-11-23 14:39:21,597 - database - INFO - Saved 14 records for ETSY to database
+2025-11-23 14:39:21,602 - database - INFO - Saved 14 records for FB to database
+2025-11-23 14:39:21,607 - database - INFO - Saved 14 records for MNST to database
+2025-11-23 14:39:21,607 - stock_processor - INFO - Processing batch 4: tickers 31 to 40
+2025-11-23 14:39:21,608 - stock_data - INFO - Fetching data for MSFT
+2025-11-23 14:39:21,769 - stock_data - INFO - Retrieved 14 days of data for MSFT
+2025-11-23 14:39:21,769 - stock_data - INFO - Fetching data for MTBC
+2025-11-23 14:39:22,872 - yfinance - ERROR - $MTBC: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:22,873 - stock_data - WARNING - No data found for ticker MTBC. It may be delisted.
+2025-11-23 14:39:22,873 - stock_data - INFO - Fetching data for MU
+2025-11-23 14:39:23,068 - stock_data - INFO - Retrieved 14 days of data for MU
+2025-11-23 14:39:23,068 - stock_data - INFO - Fetching data for NFLX
+2025-11-23 14:39:23,210 - stock_data - INFO - Retrieved 14 days of data for NFLX
+2025-11-23 14:39:23,210 - stock_data - INFO - Fetching data for NVDA
+2025-11-23 14:39:23,358 - stock_data - INFO - Retrieved 14 days of data for NVDA
+2025-11-23 14:39:23,359 - stock_data - INFO - Fetching data for ON
+2025-11-23 14:39:23,493 - stock_data - INFO - Retrieved 14 days of data for ON
+2025-11-23 14:39:23,493 - stock_data - INFO - Fetching data for SRRA
+2025-11-23 14:39:24,608 - yfinance - ERROR - $SRRA: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:24,609 - stock_data - WARNING - No data found for ticker SRRA. It may be delisted.
+2025-11-23 14:39:24,609 - stock_data - INFO - Fetching data for TSLA
+2025-11-23 14:39:24,740 - stock_data - INFO - Retrieved 14 days of data for TSLA
+2025-11-23 14:39:24,741 - stock_data - INFO - Fetching data for TTWO
+2025-11-23 14:39:24,873 - stock_data - INFO - Retrieved 14 days of data for TTWO
+2025-11-23 14:39:24,873 - stock_data - INFO - Fetching data for WATT
+2025-11-23 14:39:25,001 - stock_data - INFO - Retrieved 14 days of data for WATT
+2025-11-23 14:39:25,007 - database - INFO - Saved 14 records for MSFT to database
+2025-11-23 14:39:25,012 - database - INFO - Saved 14 records for MU to database
+2025-11-23 14:39:25,018 - database - INFO - Saved 14 records for NFLX to database
+2025-11-23 14:39:25,024 - database - INFO - Saved 14 records for NVDA to database
+2025-11-23 14:39:25,030 - database - INFO - Saved 14 records for ON to database
+2025-11-23 14:39:25,035 - database - INFO - Saved 14 records for TSLA to database
+2025-11-23 14:39:25,041 - database - INFO - Saved 14 records for TTWO to database
+2025-11-23 14:39:25,047 - database - INFO - Saved 14 records for WATT to database
+2025-11-23 14:39:25,047 - stock_processor - INFO - Processing batch 5: tickers 41 to 50
+2025-11-23 14:39:25,047 - stock_data - INFO - Fetching data for NTDOY
+2025-11-23 14:39:25,216 - stock_data - INFO - Retrieved 14 days of data for NTDOY
+2025-11-23 14:39:25,216 - stock_data - INFO - Fetching data for NVDA
+2025-11-23 14:39:25,252 - stock_data - INFO - Retrieved 14 days of data for NVDA
+2025-11-23 14:39:25,252 - stock_data - INFO - Fetching data for BA
+2025-11-23 14:39:25,472 - stock_data - INFO - Retrieved 14 days of data for BA
+2025-11-23 14:39:25,472 - stock_data - INFO - Fetching data for BABA
+2025-11-23 14:39:25,610 - stock_data - INFO - Retrieved 14 days of data for BABA
+2025-11-23 14:39:25,610 - stock_data - INFO - Fetching data for BR
+2025-11-23 14:39:25,792 - stock_data - INFO - Retrieved 14 days of data for BR
+2025-11-23 14:39:25,792 - stock_data - INFO - Fetching data for DIS
+2025-11-23 14:39:26,021 - stock_data - INFO - Retrieved 14 days of data for DIS
+2025-11-23 14:39:26,022 - stock_data - INFO - Fetching data for F
+2025-11-23 14:39:26,239 - stock_data - INFO - Retrieved 14 days of data for F
+2025-11-23 14:39:26,239 - stock_data - INFO - Fetching data for KO
+2025-11-23 14:39:26,463 - stock_data - INFO - Retrieved 14 days of data for KO
+2025-11-23 14:39:26,463 - stock_data - INFO - Fetching data for MCD
+2025-11-23 14:39:26,682 - stock_data - INFO - Retrieved 14 days of data for MCD
+2025-11-23 14:39:26,682 - stock_data - INFO - Fetching data for SNAP
+2025-11-23 14:39:26,809 - stock_data - INFO - Retrieved 14 days of data for SNAP
+2025-11-23 14:39:26,816 - database - INFO - Saved 14 records for NTDOY to database
+2025-11-23 14:39:26,823 - database - INFO - Saved 0 records for NVDA to database
+2025-11-23 14:39:26,828 - database - INFO - Saved 14 records for BA to database
+2025-11-23 14:39:26,833 - database - INFO - Saved 14 records for BABA to database
+2025-11-23 14:39:26,839 - database - INFO - Saved 14 records for BR to database
+2025-11-23 14:39:26,844 - database - INFO - Saved 14 records for DIS to database
+2025-11-23 14:39:26,849 - database - INFO - Saved 14 records for F to database
+2025-11-23 14:39:26,854 - database - INFO - Saved 14 records for KO to database
+2025-11-23 14:39:26,859 - database - INFO - Saved 14 records for MCD to database
+2025-11-23 14:39:26,864 - database - INFO - Saved 14 records for SNAP to database
+2025-11-23 14:39:26,865 - stock_processor - INFO - Processing batch 6: tickers 51 to 60
+2025-11-23 14:39:26,865 - stock_data - INFO - Fetching data for WYN
+2025-11-23 14:39:26,992 - yfinance - ERROR - $WYN: possibly delisted; no price data found  (period=14d)
+2025-11-23 14:39:26,993 - stock_data - WARNING - No data found for ticker WYN. It may be delisted.
+2025-11-23 14:39:26,993 - stock_data - INFO - Fetching data for FPH.NZ
+2025-11-23 14:39:27,171 - stock_data - INFO - Retrieved 14 days of data for FPH.NZ
+2025-11-23 14:39:27,172 - stock_data - INFO - Fetching data for OTCMKTS:INWP
+2025-11-23 14:39:28,438 - yfinance - ERROR - $OTCMKTS:INWP: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:28,439 - stock_data - WARNING - No data found for ticker OTCMKTS:INWP. It may be delisted.
+2025-11-23 14:39:28,439 - stock_data - INFO - Fetching data for OTCMKTS:VBIO
+2025-11-23 14:39:29,547 - yfinance - ERROR - $OTCMKTS:VBIO: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:29,547 - stock_data - WARNING - No data found for ticker OTCMKTS:VBIO. It may be delisted.
+2025-11-23 14:39:29,548 - stock_data - INFO - Fetching data for PLS.AX
+2025-11-23 14:39:29,687 - stock_data - INFO - Retrieved 14 days of data for PLS.AX
+2025-11-23 14:39:29,687 - stock_data - INFO - Fetching data for PPH.NZ
+2025-11-23 14:39:30,817 - yfinance - ERROR - $PPH.NZ: possibly delisted; no price data found  (period=14d) (Yahoo error = "No data found, symbol may be delisted")
+2025-11-23 14:39:30,817 - stock_data - WARNING - No data found for ticker PPH.NZ. It may be delisted.
+2025-11-23 14:39:30,818 - stock_data - INFO - Fetching data for RBD.NZ
+2025-11-23 14:39:30,986 - stock_data - INFO - Retrieved 14 days of data for RBD.NZ
+2025-11-23 14:39:30,986 - stock_data - INFO - Fetching data for RHC.AX
+2025-11-23 14:39:31,145 - stock_data - INFO - Retrieved 14 days of data for RHC.AX
+2025-11-23 14:39:31,145 - stock_data - INFO - Fetching data for SKO.NZ
+2025-11-23 14:39:31,280 - stock_data - INFO - Retrieved 14 days of data for SKO.NZ
+2025-11-23 14:39:31,280 - stock_data - INFO - Fetching data for STA.AX
+2025-11-23 14:39:31,416 - yfinance - ERROR - $STA.AX: possibly delisted; no price data found  (period=14d)
+2025-11-23 14:39:31,416 - stock_data - WARNING - No data found for ticker STA.AX. It may be delisted.
+2025-11-23 14:39:31,423 - database - INFO - Saved 0 records for FPH.NZ to database
+2025-11-23 14:39:31,428 - database - INFO - Saved 14 records for PLS.AX to database
+2025-11-23 14:39:31,433 - database - INFO - Saved 14 records for RBD.NZ to database
+2025-11-23 14:39:31,438 - database - INFO - Saved 14 records for RHC.AX to database
+2025-11-23 14:39:31,444 - database - INFO - Saved 14 records for SKO.NZ to database
+2025-11-23 14:39:31,444 - stock_processor - INFO - Processing batch 7: tickers 61 to 61
+2025-11-23 14:39:31,444 - stock_data - INFO - Fetching data for XRO.NZ
+2025-11-23 14:39:31,576 - yfinance - ERROR - $XRO.NZ: possibly delisted; no price data found  (period=14d)
+2025-11-23 14:39:31,576 - stock_data - WARNING - No data found for ticker XRO.NZ. It may be delisted.
