@@ -2,7 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StockPick;
+use App\Services\StockPriceService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class StockPicksController extends Controller
@@ -77,8 +82,42 @@ class StockPicksController extends Controller
             })->values()->toArray();
         }
         
-        // Get user's current picks (would come from database in real implementation)
-        $currentPicks = []; // TODO: Load from user's saved picks
+        // Get user's current picks from database
+        $priceService = new StockPriceService();
+        $currentPicks = Auth::user()->activeStockPicks()
+            ->select('ticker', 'exchange', 'display_name as display', 'price', 'currency', 'price_updated_at')
+            ->get()
+            ->map(function ($pick) use ($priceService) {
+                // Format the timestamp correctly
+                $updatedAt = null;
+                if ($pick->price_updated_at) {
+                    $carbon = Carbon::parse($pick->price_updated_at);
+                    // If it's today, show time; if recent, show relative; otherwise show date
+                    if ($carbon->isToday()) {
+                        if ($carbon->diffInMinutes() < 60) {
+                            $updatedAt = $carbon->diffForHumans();
+                        } else {
+                            $updatedAt = 'Today at ' . $carbon->format('g:i A');
+                        }
+                    } elseif ($carbon->diffInDays() <= 7) {
+                        $updatedAt = $carbon->diffForHumans();
+                    } else {
+                        $updatedAt = $carbon->format('M j, Y');
+                    }
+                }
+                
+                return [
+                    'symbol' => $pick->ticker,
+                    'display' => $pick->display ?? $pick->ticker,
+                    'exchange' => $pick->exchange,
+                    'name' => $pick->ticker,
+                    'price' => $pick->price,
+                    'currency' => $pick->currency,
+                    'formatted_price' => $pick->price ? $priceService->formatPrice($pick->price, $pick->currency) : null,
+                    'price_updated_at' => $updatedAt,
+                ];
+            })
+            ->toArray();
         
         return Inertia::render('StockPicks', [
             'asxTickers' => $asxTickers,
@@ -96,11 +135,73 @@ class StockPicksController extends Controller
             'picks.*.symbol' => 'required|string',
             'picks.*.exchange' => 'required|string|in:ASX,NZX,NASDAQ,NYSE',
             'picks.*.display' => 'required|string',
+            'refresh_prices' => 'boolean',
         ]);
         
-        // TODO: Save picks to database
-        // For now, just return success
+        $user = Auth::user();
+        $priceService = new StockPriceService();
+        $isRefresh = $validated['refresh_prices'] ?? false;
         
-        return redirect()->back()->with('success', 'Stock picks saved successfully!');
+        // Delete all current active picks for the user
+        $user->stockPicks()->where('active', true)->delete();
+        
+        // Initialize batch results
+        $batchResults = [];
+        
+        // For refresh operations, batch process all tickers first
+        if ($isRefresh) {
+            Log::info('Starting batch refresh for user picks', [
+                'user_id' => $user->id,
+                'ticker_count' => count($validated['picks'])
+            ]);
+            
+            // Use batch refresh to update all tickers at once
+            $batchResults = $priceService->batchRefreshPrices($validated['picks']);
+            
+            Log::info('Batch refresh completed', [
+                'fetched_count' => count($batchResults),
+                'tickers' => array_keys($batchResults)
+            ]);
+        }
+        
+        // Create new active picks with current prices
+        foreach ($validated['picks'] as $pick) {
+            // Get price data using appropriate method
+            if ($isRefresh) {
+                // For refresh, try to use batch results first, then fallback to normal fetch
+                $displayKey = $pick['display'] ?? $pick['symbol'];
+                if (isset($batchResults[$displayKey])) {
+                    $priceData = $batchResults[$displayKey];
+                    Log::info('Using batch result for ticker', [
+                        'display_key' => $displayKey,
+                        'price' => $priceData['price']
+                    ]);
+                } else {
+                    Log::warning('Batch result not found for ticker, using individual fetch', [
+                        'display_key' => $displayKey,
+                        'available_keys' => array_keys($batchResults)
+                    ]);
+                    // Fallback to individual fetch if batch didn't work
+                    $priceData = $priceService->fetchPrice($pick['symbol'], $pick['exchange']);
+                }
+            } else {
+                // Normal operation - check database first, then Python if needed
+                $priceData = $priceService->fetchPrice($pick['symbol'], $pick['exchange']);
+            }
+            
+            StockPick::create([
+                'user_id' => $user->id,
+                'ticker' => $pick['symbol'],
+                'exchange' => $pick['exchange'],
+                'display_name' => $pick['display'],
+                'price' => $priceData['price'] ?? null,
+                'currency' => $priceData['currency'] ?? 'USD',
+                'price_updated_at' => $priceData['timestamp'] ?? now(),
+                'active' => true,
+            ]);
+        }
+        
+        $message = $isRefresh ? 'Prices refreshed successfully!' : 'Stock picks saved successfully!';
+        return redirect()->back()->with('success', $message);
     }
 }

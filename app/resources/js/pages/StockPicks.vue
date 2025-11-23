@@ -9,7 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { dashboard, stockPicks } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
-import { Search, X, TrendingUp, Building2 } from 'lucide-vue-next';
+import { Search, X, TrendingUp, Building2, RefreshCw, DollarSign } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface Ticker {
@@ -17,6 +17,10 @@ interface Ticker {
     display: string;
     exchange: 'ASX' | 'NZX' | 'NASDAQ' | 'NYSE';
     name: string;
+    price?: number;
+    currency?: string;
+    formatted_price?: string;
+    price_updated_at?: string;
 }
 
 interface Props {
@@ -35,6 +39,8 @@ const selectedPicks = ref<Ticker[]>([...props.currentPicks]);
 const form = useForm({
     picks: selectedPicks.value,
 });
+
+const isRefreshing = ref(false);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -85,8 +91,60 @@ const removeTicker = (ticker: Ticker) => {
 const savePicks = () => {
     form.post(stockPicks().url, {
         preserveScroll: true,
+        onSuccess: (page: any) => {
+            // Update the selected picks with the fresh data from the server
+            if (page.props.currentPicks && Array.isArray(page.props.currentPicks)) {
+                selectedPicks.value = [...page.props.currentPicks];
+                form.picks = selectedPicks.value;
+            }
+        }
     });
 };
+
+// Refresh prices for current picks
+const refreshPrices = () => {
+    if (selectedPicks.value.length === 0) return;
+    
+    isRefreshing.value = true;
+    
+    // Create a temporary form with refresh flag
+    const refreshForm = useForm({
+        picks: selectedPicks.value,
+        refresh_prices: true
+    });
+    
+    refreshForm.post(stockPicks().url, {
+        preserveScroll: true,
+        onSuccess: (page: any) => {
+            isRefreshing.value = false;
+            // Update the selected picks with the fresh data from the server
+            if (page.props.currentPicks && Array.isArray(page.props.currentPicks)) {
+                selectedPicks.value = [...page.props.currentPicks];
+                form.picks = selectedPicks.value;
+            }
+        },
+        onError: () => {
+            isRefreshing.value = false;
+        }
+    });
+};
+
+// Check if any picks have missing prices
+const hasMissingPrices = computed(() => {
+    return selectedPicks.value.some(pick => !pick.price);
+});
+
+// Count picks with prices vs without
+const priceStats = computed(() => {
+    const withPrices = selectedPicks.value.filter(pick => pick.price).length;
+    const total = selectedPicks.value.length;
+    return { withPrices, total, missing: total - withPrices };
+});
+
+// Check if any picks have prices
+const hasPicksWithPrices = computed(() => {
+    return selectedPicks.value.some(pick => pick.formatted_price);
+});
 
 // Get exchange badge color
 const getExchangeBadgeVariant = (exchange: string) => {
@@ -117,14 +175,40 @@ const getExchangeBadgeVariant = (exchange: string) => {
                     <p class="text-muted-foreground">
                         Select up to 5 stock tickers from ASX, NZX, NASDAQ, and NYSE exchanges
                     </p>
+                    <div v-if="selectedPicks.length > 0" class="mt-2 space-y-1">
+                        <div v-if="isRefreshing" class="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400">
+                            <RefreshCw class="h-4 w-4 animate-spin" />
+                            <span>Fetching latest prices from external data sources...</span>
+                        </div>
+                        <div v-else-if="priceStats.withPrices > 0" class="flex items-center gap-1 text-sm text-green-600 dark:text-green-400">
+                            <DollarSign class="h-4 w-4" />
+                            <span>{{ priceStats.withPrices }}/{{ priceStats.total }} picks have current prices</span>
+                        </div>
+                        <div v-else-if="hasMissingPrices" class="flex items-center gap-1 text-sm text-amber-600 dark:text-amber-400">
+                            <RefreshCw class="h-4 w-4" />
+                            <span>{{ priceStats.missing }} picks need price data - click "Refresh Prices" to fetch from external sources (may take a few seconds)</span>
+                        </div>
+                    </div>
                 </div>
-                <Button 
-                    @click="savePicks" 
-                    :disabled="selectedPicks.length === 0 || form.processing"
-                    class="min-w-[100px]"
-                >
-                    {{ form.processing ? 'Saving...' : 'Save Picks' }}
-                </Button>
+                <div class="flex items-center gap-2">
+                    <Button 
+                        v-if="selectedPicks.length > 0 && hasMissingPrices && !isRefreshing"
+                        @click="refreshPrices" 
+                        :disabled="form.processing || isRefreshing"
+                        variant="outline"
+                        size="sm"
+                    >
+                        <RefreshCw :class="['h-4 w-4 mr-1', { 'animate-spin': isRefreshing }]" />
+                        {{ isRefreshing ? 'Fetching...' : 'Refresh Prices' }}
+                    </Button>
+                    <Button 
+                        @click="savePicks" 
+                        :disabled="selectedPicks.length === 0 || form.processing"
+                        class="min-w-[100px]"
+                    >
+                        {{ form.processing ? 'Saving...' : 'Save Picks' }}
+                    </Button>
+                </div>
             </div>
 
             <div class="grid gap-6 lg:grid-cols-3">
@@ -152,11 +236,25 @@ const getExchangeBadgeVariant = (exchange: string) => {
                             >
                                 <div class="flex items-center gap-3">
                                     <Building2 class="h-4 w-4 text-muted-foreground" />
-                                    <div>
+                                    <div class="flex-1">
                                         <div class="font-medium">{{ pick.display }}</div>
-                                        <Badge :variant="getExchangeBadgeVariant(pick.exchange)" class="text-xs">
-                                            {{ pick.exchange }}
-                                        </Badge>
+                                        <div class="flex items-center gap-2 mt-1">
+                                            <Badge :variant="getExchangeBadgeVariant(pick.exchange)" class="text-xs">
+                                                {{ pick.exchange }}
+                                            </Badge>
+                                            <div v-if="pick.formatted_price" class="text-sm font-medium text-green-600 dark:text-green-400">
+                                                {{ pick.formatted_price }}
+                                            </div>
+                                            <div v-else class="text-sm font-medium text-amber-600 dark:text-amber-400">
+                                                Not in cache
+                                            </div>
+                                        </div>
+                                        <div v-if="pick.price_updated_at" class="text-xs text-muted-foreground mt-1">
+                                            Updated {{ pick.price_updated_at }}
+                                        </div>
+                                        <div v-else-if="!pick.price" class="text-xs text-muted-foreground mt-1">
+                                            Click "Refresh Prices" to fetch current data
+                                        </div>
                                     </div>
                                 </div>
                                 <Button

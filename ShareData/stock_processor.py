@@ -149,24 +149,24 @@ class StockDataProcessor:
         print("="*50)
         
         if 'error' in summary:
-            print(f"❌ Error: {summary['error']}")
+            print(f"[ERROR] {summary['error']}")
             return
         
-        print(f"📊 Total tickers processed: {summary['total_tickers']}")
-        print(f"✅ Successfully processed: {summary['processed_successfully']}")
-        print(f"💾 Saved to database: {summary['saved_to_db']}")
-        print(f"📈 Total records saved: {summary['total_records_saved']}")
+        print(f"[INFO] Total tickers processed: {summary['total_tickers']}")
+        print(f"[SUCCESS] Successfully processed: {summary['processed_successfully']}")
+        print(f"[DATABASE] Saved to database: {summary['saved_to_db']}")
+        print(f"[RECORDS] Total records saved: {summary['total_records_saved']}")
         
         if summary['error_count'] > 0:
-            print(f"\n⚠️  Errors encountered: {summary['error_count']}")
+            print(f"\n[WARNING] Errors encountered: {summary['error_count']}")
             
             if summary['failed_tickers']:
-                print(f"❌ Failed tickers ({len(summary['failed_tickers'])}): {', '.join(summary['failed_tickers'][:5])}")
+                print(f"[FAILED] Failed tickers ({len(summary['failed_tickers'])}): {', '.join(summary['failed_tickers'][:5])}")
                 if len(summary['failed_tickers']) > 5:
                     print(f"   ... and {len(summary['failed_tickers']) - 5} more")
             
             if summary['delisted_tickers']:
-                print(f"📋 Delisted/No data tickers ({len(summary['delisted_tickers'])}): {', '.join(summary['delisted_tickers'][:5])}")
+                print(f"[DELISTED] Delisted/No data tickers ({len(summary['delisted_tickers'])}): {', '.join(summary['delisted_tickers'][:5])}")
                 if len(summary['delisted_tickers']) > 5:
                     print(f"   ... and {len(summary['delisted_tickers']) - 5} more")
         

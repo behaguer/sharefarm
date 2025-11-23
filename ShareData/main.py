@@ -78,9 +78,9 @@ def main():
         if args.command == 'setup':
             logger.info("Setting up database...")
             if processor.setup_database():
-                print("✅ Database setup completed successfully!")
+                print("[SUCCESS] Database setup completed successfully!")
             else:
-                print("❌ Database setup failed!")
+                print("[ERROR] Database setup failed!")
                 sys.exit(1)
         
         elif args.command == 'process':
@@ -103,7 +103,7 @@ def main():
                     not args.no_save
                 )
             else:
-                print("❌ Please specify a data source (exchange, file, or ticker)")
+                print("[ERROR] Please specify a data source (exchange, file, or ticker)")
                 sys.exit(1)
             
             processor.print_summary(summary)
@@ -112,9 +112,9 @@ def main():
             summary = processor.get_stock_summary(args.ticker)
             
             if 'error' in summary:
-                print(f"❌ Error: {summary['error']}")
+                print(f"[ERROR] {summary['error']}")
             else:
-                print("\n📊 STOCK DATA SUMMARY")
+                print("\n[INFO] STOCK DATA SUMMARY")
                 print("="*30)
                 
                 if args.ticker:
@@ -137,7 +137,7 @@ def main():
         
     except Exception as e:
         logger.error(f"Application error: {e}")
-        print(f"❌ Error: {e}")
+        print(f"[ERROR] {e}")
         sys.exit(1)
 
 if __name__ == '__main__':
