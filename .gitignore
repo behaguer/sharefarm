@@ -168,3 +168,5 @@ bower_components
 .env
 
 config.py
+
+*.log

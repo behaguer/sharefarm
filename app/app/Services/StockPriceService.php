@@ -179,7 +179,7 @@ class StockPriceService
             
             // Run the Python script to fetch the latest price for this ticker
             // Try multiple Python commands in order of preference
-            $pythonCommands = ['python'];
+            $pythonCommands = $this->getPythonCommands();
             $result = null;
             
             foreach ($pythonCommands as $pythonCmd) {
@@ -329,10 +329,10 @@ class StockPriceService
             ]);
             
             // Try multiple Python commands
-            
+            $pythonCommands = $this->getPythonCommands();
             $success = false;
             
-            foreach (['python'] as $pythonCmd) {
+            foreach ($pythonCommands as $pythonCmd) {
                 try {
                     $result = Process::path($pythonPath)
                         ->timeout(30) // 30 second timeout per ticker
@@ -391,6 +391,39 @@ class StockPriceService
         ]);
         
         return $results;
+    }
+
+    /**
+     * Get available Python commands to try
+     */
+    private function getPythonCommands(): array
+    {
+        $commands = ['py', 'python', 'python3'];
+        
+        // Add common Windows Python installation paths
+        if (PHP_OS_FAMILY === 'Windows') {
+            $userName = getenv('USERNAME') ?: getenv('USER');
+            if ($userName) {
+                // Try common Python installation locations
+                $possiblePaths = [
+                    "C:\\Users\\{$userName}\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+                    "C:\\Users\\{$userName}\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+                    "C:\\Users\\{$userName}\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+                    "C:\\Python313\\python.exe",
+                    "C:\\Python312\\python.exe",
+                    "C:\\Python311\\python.exe",
+                ];
+                
+                foreach ($possiblePaths as $path) {
+                    if (file_exists($path)) {
+                        array_unshift($commands, $path);
+                        break; // Use the first one found
+                    }
+                }
+            }
+        }
+        
+        return $commands;
     }
 
     /**
