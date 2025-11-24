@@ -7,7 +7,8 @@ import pandas as pd
 FTP_HOST = "ftp.nasdaqtrader.com"
 FTP_DIR = "SymbolDirectory"
 FILE_NAME = "otherlisted.txt"
-OUTPUT_PATH_TXT = os.path.join(".", FILE_NAME)
+DOWNLOADED_PATH_TXT = os.path.join("..\\processing\\", FILE_NAME)
+OUTPUT_PATH_TXT = os.path.join("..\\tickers\\", FILE_NAME)
 
 def download_other_tickers():
     """Downloads the 'otherlisted.txt' file from the Nasdaq FTP server."""
@@ -18,10 +19,10 @@ def download_other_tickers():
             ftp.cwd(FTP_DIR)
 
             print(f"Downloading {FILE_NAME}...")
-            with open(OUTPUT_PATH_TXT, "wb") as file:
+            with open(DOWNLOADED_PATH_TXT, "wb") as file:
                 ftp.retrbinary(f"RETR {FILE_NAME}", file.write)
             
-            print(f"Successfully downloaded {FILE_NAME} to {OUTPUT_PATH_TXT}")
+            print(f"Successfully downloaded {FILE_NAME} to {DOWNLOADED_PATH_TXT}")
 
     except ftplib.all_errors as e:
         print(f"Error during FTP download: {e}")
@@ -29,7 +30,7 @@ def download_other_tickers():
         print(f"An unexpected error occurred: {e}")
 
 # --- Filter and Convert Script ---
-def filter_nyse_tickers(input_file="otherlisted.txt", output_file="nyse_tickers.csv"):
+def filter_nyse_tickers(input_file="..\\processing\\otherlisted.txt", output_file="..\\processing\\nyse_tickers.csv"):
     """Filters for NYSE tickers from the 'otherlisted.txt' file and saves to a CSV."""
     if not os.path.exists(input_file):
         print(f"Error: {input_file} not found. Please run the download script first.")
@@ -56,7 +57,7 @@ if __name__ == "__main__":
     download_other_tickers()
     filter_nyse_tickers()
 # --- Create Ticker List Script ---
-def create_nyse_ticker_list(csv_file="nyse_tickers.csv", output_txt="_nyse_tickers.txt"):
+def create_nyse_ticker_list(csv_file="..\\processing\\nyse_tickers.csv", output_txt="..\\tickers\\_nyse_tickers.txt"):
     """Creates a text file with formatted NYSE tickers for yfinance."""
     if not os.path.exists(csv_file):
         print(f"Error: {csv_file} not found. Please run the conversion script first.")

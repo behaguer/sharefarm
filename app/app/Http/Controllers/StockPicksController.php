@@ -15,10 +15,10 @@ class StockPicksController extends Controller
     public function index()
     {
         // Read tickers from the Python system
-        $asxTickersPath = base_path('../ShareData/functions/_asx_tickers.txt');
-        $nzxTickersPath = base_path('../ShareData/functions/_nzx_tickers.txt');
-        $nasdaqTickersPath = base_path('../ShareData/functions/_nasdaq_tickers.txt');
-        $nyseTickersPath = base_path('../ShareData/functions/_nyse_tickers.txt');
+        $asxTickersPath = base_path('../ShareData/tickers/_asx_tickers.txt');
+        $nzxTickersPath = base_path('../ShareData/tickers/_nzx_tickers.txt');
+        $nasdaqTickersPath = base_path('../ShareData/tickers/_nasdaq_tickers.txt');
+        $nyseTickersPath = base_path('../ShareData/tickers/_nyse_tickers.txt');
         
         $asxTickers = [];
         $nzxTickers = [];

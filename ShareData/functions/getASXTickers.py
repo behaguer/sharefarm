@@ -10,7 +10,7 @@ asx_data = pd.read_csv(url, skiprows=1)
 asx_tickers = asx_data['ASX code'].tolist()
 
 # Save to file for use in other scripts
-with open('_asx_tickers.txt', 'w') as f:
+with open('..\\tickers\\_asx_tickers.txt', 'w') as f:
     for ticker in asx_tickers:
         f.write(ticker + '\n')
 

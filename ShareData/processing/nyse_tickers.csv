@@ -92,6 +92,8 @@ AHT$I,Ashford Hospitality Trust Inc 7.50% Series I Cumulative Preferred Stock,N,
 AI,"C3.ai, Inc. Class A Common Stock",N,AI,N,100.0,N,AI
 AIG,"American International Group, Inc. New Common Stock",N,AIG,N,100.0,N,AIG
 AII,"American Integrity Insurance Group, Inc. Common Stock",N,AII,N,100.0,N,AII
+AIIA,AI Infrastructure Acquisition Corp. Class A Ordinary Shares,N,AIIA,N,100.0,N,AIIA
+AIIA.R,"AI Infrastructure Acquisition Corp. Rights, each entitling the holder to receive one-fifth (1/5) of one Class A Ordinary Share",N,AIIAr,N,100.0,N,AIIA^
 AIIA.U,"AI Infrastructure Acquisition Corp. Units, each consisting of one Class A Ordinary Share and one Right",N,AIIA.U,N,100.0,N,AIIA=
 AIN,Albany International Corporation Common Stock,N,AIN,N,100.0,N,AIN
 AIO,Virtus Artificial Intelligence & Technology Opportunities Fund Common Shares of Beneficial Interest,N,AIO,N,100.0,N,AIO
@@ -763,7 +765,7 @@ DDS,"Dillard's, Inc. Common Stock",N,DDS,N,40.0,N,DDS
 DDT,Dillard's Capital Trust I,N,DDT,N,100.0,N,DDT
 DE,Deere & Company Common Stock,N,DE,N,40.0,N,DE
 DEA,"Easterly Government Properties, Inc. Common Stock",N,DEA,N,100.0,N,DEA
-DEC,Diversified Energy Company plc Ordinary Shares,N,DEC,N,100.0,N,DEC
+DEC,Diversified Energy Company Common Stock,N,DEC,N,100.0,N,DEC
 DECK,Deckers Outdoor Corporation Common Stock,N,DECK,N,100.0,N,DECK
 DEI,"Douglas Emmett, Inc. Common Stock",N,DEI,N,100.0,N,DEI
 DELL,Dell Technologies Inc. Class C Common Stock ,N,DELL,N,100.0,N,DELL
@@ -1177,6 +1179,7 @@ GME.W,GameStop Corporation Warrants to Purchase Common Stock,N,GME.WS,N,100.0,N,
 GMED,"Globus Medical, Inc. Class A Common Stock",N,GMED,N,100.0,N,GMED
 GMRE,Global Medical REIT Inc. Common Stock,N,GMRE,N,100.0,N,GMRE
 GMRE$A,Global Medical REIT Inc. Series A Cumulative Redeemable Preferred Stock,N,GMREpA,N,100.0,N,GMRE-A
+GMRE$B,"Global Medical REIT Inc. 8.00% Series B Cumulative Redeemable Preferred Stock, $0.001 par value per share",N,GMREpB,N,100.0,N,GMRE-B
 GNE,Genie Energy Ltd. Class B Common Stock Stock,N,GNE,N,100.0,N,GNE
 GNK,Genco Shipping & Trading Limited Ordinary Shares New (Marshall Islands),N,GNK,N,100.0,N,GNK
 GNL,"Global Net Lease, Inc. Common Stock",N,GNL,N,100.0,N,GNL
@@ -1719,6 +1722,7 @@ MQT,"Blackrock MuniYield Quality Fund II, Inc. Common Stock",N,MQT,N,100.0,N,MQT
 MQY,"Blackrock MuniYield Quality Fund, Inc. Common Stock",N,MQY,N,100.0,N,MQY
 MRK,"Merck & Company, Inc. Common Stock (new)",N,MRK,N,100.0,N,MRK
 MRP,"Millrose Properties, Inc. Class A Common Stock",N,MRP,N,100.0,N,MRP
+MRP.V,"Millrose Properties, Inc. Class A Common Stock When-Issued",N,MRPw,N,100.0,N,MRP#
 MS,Morgan Stanley Common Stock,N,MS,N,100.0,N,MS
 MS$A,Morgan Stanley Dep Shs repstg 1/1000 Pfd Ser A,N,MSpA,N,100.0,N,MS-A
 MS$E,Morgan Stanley DEPOSITARY SHARES REP 1/1000TH SHARES FIXED/FLTG PREFERRED STOCK SERIES E,N,MSpE,N,100.0,N,MS-E

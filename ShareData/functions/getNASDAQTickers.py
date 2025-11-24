@@ -8,22 +8,25 @@ FTP_DIR = "SymbolDirectory"
 FILE_NAME = "nasdaqlisted.txt"
 
 # Set the output directory for the downloaded file
-DOWNLOAD_DIR = "."  # Downloads to the current working directory
-OUTPUT_PATH = os.path.join(DOWNLOAD_DIR, FILE_NAME)
+DOWNLOAD_DIR = "..\\processing\\"  # Downloads to the processing directory
+OUTPUT_PATH = os.path.join("..\\tickers\\", FILE_NAME)
 
 def download_nasdaq_tickers():
     """Downloads the Nasdaq-listed ticker file from the Nasdaq FTP server."""
     try:
+        # Ensure the processing directory exists
+        os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+        
         print(f"Connecting to FTP server at {FTP_HOST}...")
         with ftplib.FTP(FTP_HOST) as ftp:
             ftp.login("anonymous", "")
             ftp.cwd(FTP_DIR)
 
             print(f"Downloading {FILE_NAME}...")
-            with open(OUTPUT_PATH, "wb") as file:
+            with open(os.path.join(DOWNLOAD_DIR, FILE_NAME), "wb") as file:
                 ftp.retrbinary(f"RETR {FILE_NAME}", file.write)
             
-            print(f"Successfully downloaded {FILE_NAME} to {OUTPUT_PATH}")
+            print(f"Successfully downloaded {FILE_NAME} to {DOWNLOAD_DIR}")
 
     except ftplib.all_errors as e:
         print(f"Error during FTP download: {e}")
@@ -35,15 +38,16 @@ if __name__ == "__main__":
 
 def convert_to_csv(input_file="nasdaqlisted.txt", output_file="nasdaq_tickers.csv"):
     """Converts a pipe-delimited text file to a CSV file."""
-    if not os.path.exists(input_file):
-        print(f"Error: {input_file} not found. Please run the download script first.")
+    if not os.path.exists(os.path.join(DOWNLOAD_DIR, input_file)):
+        print(f"Error: {os.path.join(DOWNLOAD_DIR, input_file)} not found. Please run the download script first.")
         return
 
     try:
-        df = pd.read_csv(input_file, sep='|')
+        df = pd.read_csv(os.path.join(DOWNLOAD_DIR, input_file), sep='|')
         # Remove the last row which is a metadata note
         df = df.iloc[:-1] 
-        df.to_csv(output_file, index=False)
+        # Save CSV to processing folder, not tickers folder
+        df.to_csv(os.path.join(DOWNLOAD_DIR, output_file), index=False)
         print(f"Successfully converted {input_file} to {output_file}")
     except Exception as e:
         print(f"Error converting file to CSV: {e}")
@@ -52,12 +56,13 @@ convert_to_csv()
 
 def create_nasdaq_ticker_list(csv_file="nasdaq_tickers.csv", output_txt="_nasdaq_tickers.txt"):
     """Creates a text file with formatted Nasdaq tickers for yfinance."""
-    if not os.path.exists(csv_file):
-        print(f"Error: {csv_file} not found. Please run the conversion script first.")
+    # Read CSV from processing folder
+    if not os.path.exists(os.path.join(DOWNLOAD_DIR, csv_file)):
+        print(f"Error: {os.path.join(DOWNLOAD_DIR, csv_file)} not found. Please run the conversion script first.")
         return
 
     try:
-        df = pd.read_csv(csv_file)
+        df = pd.read_csv(os.path.join(DOWNLOAD_DIR, csv_file))
         # Filter out NaN values and convert to string to avoid float + string errors
         tickers = df['Symbol'].dropna().astype(str).tolist()
         
@@ -68,11 +73,11 @@ def create_nasdaq_ticker_list(csv_file="nasdaq_tickers.csv", output_txt="_nasdaq
         # yfinance can handle NASDAQ tickers without suffix for major stocks
         formatted_tickers = tickers
 
-        with open(output_txt, 'w') as f:
+        with open(os.path.join("..\\tickers\\", output_txt), 'w') as f:
             for ticker in formatted_tickers:
                 f.write(ticker + '\n')
 
-        print(f"Successfully created ticker list with {len(formatted_tickers)} tickers in {output_txt}")
+        print(f"Successfully created ticker list with {len(formatted_tickers)} tickers in {os.path.join('..\\tickers\\', output_txt)}")
 
     except Exception as e:
         print(f"Error creating ticker list: {e}")

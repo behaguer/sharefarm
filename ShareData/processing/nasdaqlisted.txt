@@ -2813,7 +2813,6 @@ LVLU|Lulu's Fashion Lounge Holdings, Inc. - Common Stock|S|N|N|100|N|N
 LVO|LiveOne, Inc. - Common Stock|S|N|D|100|N|N
 LVRO|Lavoro Limited - Class A Ordinary Shares|G|N|E|100|N|N
 LVROW|Lavoro Limited - Warrant|G|N|E|100|N|N
-LVTX|LAVA Therapeutics N.V. - Ordinary Shares|Q|N|N|100|N|N
 LWAC|LightWave Acquisition Corp. - Class A Ordinary Shares|G|N|N|100|N|N
 LWACU|LightWave Acquisition Corp. - Units|G|N|N|100|N|N
 LWACW|LightWave Acquisition Corp. - Warrants|G|N|N|100|N|N
@@ -4320,8 +4319,6 @@ SOLC|Canary Marinade Solana ETF|G|N|N|100|Y|N
 SOLS|Solstice Advanced Materials Inc. - Common Stock|Q|N|N|100|N|N
 SOLT|2x Solana ETF|G|N|N|100|Y|N
 SOLZ|Solana ETF|G|N|N|100|Y|N
-SOND|Sonder Holdings Inc. - Class A Common Stock|Q|N|N|100|N|N
-SONDW|Sonder Holdings Inc. - Warrants|Q|N|N|100|N|N
 SONM|Sonim Technologies, Inc. - Common Stock|S|N|D|100|N|N
 SONN|Sonnet BioTherapeutics Holdings, Inc. - Common Stock|S|N|N|100|N|N
 SONO|Sonos, Inc. - Common Stock|Q|N|N|100|N|N
@@ -4628,7 +4625,7 @@ TOMZ|TOMI Environmental Solutions, Inc. - Common Stock|S|N|N|100|N|N
 TONX|TON Strategy Company - Common Stock|S|N|N|100|N|N
 TOP|TOP Financial Group Limited - Class A Ordinary Shares|S|N|N|100|N|N
 TORO|Toro Corp. - Common stock|S|N|N|100|N|N
-TOUR|Tuniu Corporation - American Depositary Shares|G|N|D|100|N|N
+TOUR|Tuniu Corporation - American Depositary Shares|S|N|D|100|N|N
 TOWN|Towne Bank - Common Stock|Q|N|N|100|N|N
 TOYO|TOYO Co., Ltd - Ordinary Shares|S|N|N|100|N|N
 TPCS|TechPrecision Corporation - Common stock|S|N|N|100|N|N
@@ -5213,4 +5210,4 @@ ZXZZT|NASDAQ TEST STOCK|G|Y|N|100|N|N
 ZYBT|Zhengye Biotechnology Holding Limited - Ordinary Shares|S|N|N|100|N|N
 ZYME|Zymeworks Inc. - Common Stock|Q|N|N|100|N|N
 ZYXI|Zynex, Inc. - Common Stock|Q|N|N|100|N|N
-File Creation Time: 1121202521:31|||||||
+File Creation Time: 1124202503:03|||||||
