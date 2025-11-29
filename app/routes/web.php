@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DistributionController;
+use App\Http\Controllers\ExchangeRateController;
 use App\Http\Controllers\RefreshStockPricesController;
 use App\Http\Controllers\StockPicksController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,14 @@ Route::get('stock-picks', [StockPicksController::class, 'index'])
 Route::get('api/stock-picks', [StockPicksController::class, 'api'])
     ->middleware(['auth', 'verified'])
     ->name('api.stock-picks');
+
+Route::get('api/exchange-rates', [ExchangeRateController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('api.exchange-rates');
+
+Route::get('api/conversion-rates', [ExchangeRateController::class, 'getConversionRates'])
+    ->middleware(['auth', 'verified'])
+    ->name('api.conversion-rates');
 
 Route::post('stock-picks', [StockPicksController::class, 'store'])
     ->middleware(['auth', 'verified']);
@@ -54,8 +63,15 @@ Route::post('distribution/confirm-purchase', [DistributionController::class, 'co
     ->middleware(['auth', 'verified'])
     ->name('distribution.confirm-purchase');
 
-// Debug route
+Route::get('distribution/buy-order-history', [DistributionController::class, 'getBuyOrderHistory'])
+    ->middleware(['auth', 'verified'])
+    ->name('distribution.buy-order-history');
+
+// Debug routes
 Route::get('/debug/prices', [App\Http\Controllers\DebugController::class, 'checkPrices']);
+
+// Load debug routes
+require __DIR__.'/debug.php';
 
 
 

@@ -27,7 +27,7 @@
               <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
                 Portfolio Settings
               </h3>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                   <label for="starting_funds" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Starting Funds (USD)
@@ -41,6 +41,39 @@
                       readonly
                       class="pl-8 block w-full rounded-md border-gray-300 bg-gray-50 shadow-sm dark:border-gray-600 dark:bg-gray-600 dark:text-gray-100 cursor-not-allowed"
                     />
+                  </div>
+                </div>
+                
+                <!-- Exchange Rates -->
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Current Exchange Rates
+                  </label>
+                  <div class="p-3 bg-gray-50 dark:bg-gray-600 rounded-md">
+                    <div v-if="ratesLoading" class="flex items-center space-x-2">
+                      <div class="animate-spin h-4 w-4 border-2 border-gray-300 border-t-transparent rounded-full"></div>
+                      <span class="text-sm text-gray-500 dark:text-gray-400">Loading rates...</span>
+                    </div>
+                    <div v-else-if="ratesError" class="text-red-500 text-sm">
+                      Using fallback rates (API unavailable)
+                    </div>
+                    <div v-else class="flex items-center space-x-4 text-sm">
+                      <div 
+                        v-for="rate in displayRates" 
+                        :key="rate.code"
+                        class="flex items-center space-x-1"
+                        :title="lastUpdated ? `Updated: ${new Date(lastUpdated).toLocaleString()}` : ''"
+                      >
+                        <span>{{ rate.flag }}</span>
+                        <span class="font-medium">{{ rate.code }}</span>
+                        <span v-if="rate.is_base" class="text-gray-500 dark:text-gray-400">
+                          Base
+                        </span>
+                        <span v-else class="font-semibold">
+                          {{ rate.rate.toFixed(2) }}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -74,6 +107,9 @@
                       <p class="text-sm text-gray-500 dark:text-gray-400">{{ stock.name }}</p>
                       <p class="text-sm text-gray-600 dark:text-gray-300">
                         ${{ (stock.current_price || 0).toFixed(2) }} {{ stock.currency }}
+                      </p>
+                      <p v-if="lastPriceUpdate" class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Last updated: {{ lastPriceUpdate }}
                       </p>
                       <p v-if="stock.buy_order_complete && stock.stocks_purchased" class="text-xs text-green-600 dark:text-green-400 mt-1">
                         {{ stock.stocks_purchased }} shares purchased
@@ -448,6 +484,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import { Button } from '@/components/ui/button'
 import { distribution, stockPicks as stockPicksRoute } from '@/routes'
 import { RefreshCw } from 'lucide-vue-next'
+import axios from 'axios'
 
 interface StockPick {
   id: number
@@ -512,6 +549,7 @@ const previewsLoading = ref(false)
 
 // Refresh functionality
 const refreshing = ref(false)
+const lastPriceUpdate = ref<string | null>(null)
 
 // Editing functionality
 const editingAmount = ref<number | null>(null)
@@ -519,10 +557,51 @@ const editingShares = ref<number | null>(null)
 const editAmountValue = ref('')
 const editSharesValue = ref('')
 
+// Exchange rates (same as Dashboard for consistency)
+const displayRates = ref<Array<{
+  code: string
+  rate: number
+  symbol: string
+  flag: string
+  name: string
+  is_base: boolean
+}>>([
+  { code: 'USD', rate: 1.0, symbol: '$', flag: '🇺🇸', name: 'US Dollar', is_base: true },
+  { code: 'AUD', rate: 1.55, symbol: 'A$', flag: '🇦🇺', name: 'Australian Dollar', is_base: false },
+  { code: 'NZD', rate: 1.75, symbol: 'NZ$', flag: '🇳🇿', name: 'New Zealand Dollar', is_base: false }
+])
+
+const ratesLoading = ref(false)
+const ratesError = ref<string | null>(null)
+const lastUpdated = ref<string | null>(null)
+
+// Fetch exchange rates from API (for display only)
+async function fetchExchangeRates() {
+  try {
+    ratesLoading.value = true
+    ratesError.value = null
+    
+    const displayResponse = await axios.get('/api/exchange-rates')
+    
+    if (displayResponse.data.success) {
+      displayRates.value = Object.values(displayResponse.data.data)
+      lastUpdated.value = displayResponse.data.updated_at
+    } else {
+      ratesError.value = displayResponse.data.error || 'Failed to fetch exchange rates'
+    }
+  } catch (error) {
+    console.error('Error fetching exchange rates:', error)
+    ratesError.value = 'Failed to fetch current exchange rates'
+  } finally {
+    ratesLoading.value = false
+  }
+}
+
 // Initialize allocations
 onMounted(() => {
   initializeAllocations()
   updateSharesPreviews()
+  fetchExchangeRates()
 })
 
 // Debounced preview update
@@ -828,6 +907,8 @@ async function refreshPrices() {
     })
     
     if (response.ok) {
+      // Set the last update timestamp
+      lastPriceUpdate.value = new Date().toLocaleString()
       // Reload the page to get updated prices
       router.reload({ only: ['stockPicks'] })
     } else {
@@ -848,16 +929,20 @@ async function updateSharesPreviews() {
     const csrfToken = document.head.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
     
     if (!csrfToken) {
-      console.error('CSRF token not found')
+      console.error('CSRF token not found in meta tag')
+      alert('CSRF token not found. Please refresh the page and try again.')
       return
     }
+    
+    console.log('Using CSRF token:', csrfToken.substring(0, 10) + '...')
     
     const response = await fetch('/distribution/preview-shares', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': csrfToken,
-        'Accept': 'application/json'
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
       },
       body: JSON.stringify({
         starting_funds: form.starting_funds,
@@ -870,6 +955,10 @@ async function updateSharesPreviews() {
       sharesPreviews.value = data.previews || []
     } else {
       console.error('Preview shares request failed:', response.status, response.statusText)
+      if (response.status === 419) {
+        alert('Session expired (419 error). Please refresh the page and try again.')
+        window.location.reload()
+      }
     }
   } catch (error) {
     console.error('Failed to update shares previews:', error)
@@ -932,23 +1021,21 @@ function calculateCost(stock: StockPick, index: number) {
     return '$0.00'
   }
   
-  const actualCost = shares * stock.current_price
-  const allocatedAmount = (form.starting_funds * (form.allocations[index]?.percentage || 0)) / 100
+  const actualCostInStockCurrency = shares * stock.current_price
+  const allocatedAmountUSD = (form.starting_funds * (form.allocations[index]?.percentage || 0)) / 100
   
   // If it's USD, show actual cost and remaining if different
   if (stock.currency === 'USD') {
-    const remainder = allocatedAmount - actualCost
+    const remainder = allocatedAmountUSD - actualCostInStockCurrency
     if (Math.abs(remainder) > 0.01) {
-      return `$${actualCost.toFixed(2)} USD (+$${remainder.toFixed(2)} remaining)`
+      return `$${actualCostInStockCurrency.toFixed(2)} USD (+$${remainder.toFixed(2)} remaining)`
     }
-    return `$${actualCost.toFixed(2)} USD`
+    return `$${actualCostInStockCurrency.toFixed(2)} USD`
   }
   
-  // For other currencies, show both
-  const exchangeRate = getExchangeRate(stock.currency, 'USD')
-  const costInUSD = actualCost * exchangeRate
-  
-  return `$${actualCost.toFixed(2)} ${stock.currency} (≈$${costInUSD.toFixed(2)} USD)`
+  // For other currencies, show only the cost in foreign currency
+  // The USD amount is already displayed in the "Amount" field above
+  return `$${actualCostInStockCurrency.toFixed(2)} ${stock.currency}`
 }
 
 function getExchangeRate(fromCurrency: string, toCurrency: string): number {
@@ -974,15 +1061,19 @@ async function generateBuyOrders() {
     const csrfToken = document.head.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
     
     if (!csrfToken) {
+      alert('CSRF token not found. Please refresh the page and try again.')
       throw new Error('CSRF token not found. Please refresh the page and try again.')
     }
+    
+    console.log('Using CSRF token for buy orders:', csrfToken.substring(0, 10) + '...')
     
     const response = await fetch('/distribution/buy-orders', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': csrfToken,
-        'Accept': 'application/json'
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
       },
       body: JSON.stringify({
         starting_funds: form.starting_funds,
@@ -1004,6 +1095,17 @@ async function generateBuyOrders() {
         totalCost: data.totalCost || 0,
         remainingFunds: data.remainingFunds || 0
       }
+      
+      // Debug logging to compare with dashboard values
+      console.log('=== BUY ORDERS GENERATED ===')
+      console.log('Total Cost USD:', data.totalCost)
+      console.log('Buy Orders:', data.buyOrders.map(order => ({
+        ticker: order.ticker,
+        shares: order.shares,
+        cost_usd: order.total_cost_usd
+      })))
+      console.log('===============================')
+      
       showBuyOrders.value = true
     } else {
       console.error('Invalid response format:', data)
@@ -1036,7 +1138,8 @@ async function confirmPurchase() {
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': document.head.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-        'Accept': 'application/json'
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
       },
       body: JSON.stringify({
         buy_orders: buyOrders.value.map(order => ({
@@ -1051,11 +1154,18 @@ async function confirmPurchase() {
     const data = await response.json()
     
     if (data.success) {
+      // Debug logging for comparison with dashboard
+      console.log('=== PURCHASE CONFIRMED ===')
+      console.log('Total Value USD from confirmPurchase:', data.total_value_usd || 'not provided')
+      console.log('Buy Orders Total Cost:', buyOrdersSummary.value.totalCost)
+      console.log('Purchase Date:', data.purchase_date)
+      console.log('==========================')
+      
       alert(`Purchase confirmed successfully! ${buyOrders.value.length} orders executed on ${new Date(data.purchase_date).toLocaleString()}`)
       showConfirmationModal.value = false
       showBuyOrders.value = false
-      // Refresh the page to show updated data
-      window.location.reload()
+      // Redirect to dashboard to view purchased stocks
+      router.visit('/dashboard')
     } else {
       alert('Purchase failed. Please try again.')
     }
