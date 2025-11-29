@@ -430,14 +430,65 @@ class StockPicksController extends Controller
             $stockPicks = $user->stockPicks()
                 ->where('active', true)
                 ->orderBy('created_at', 'desc')
-                ->get()
+                ->get();
+                
+            \Log::info('Stock picks API called', [
+                'user_id' => $user->id,
+                'stock_picks_count' => $stockPicks->count(),
+                'stock_picks_ids' => $stockPicks->pluck('id')->toArray()
+            ]);
+            
+            $stockPicks = $stockPicks
                 ->map(function ($pick) {
-                    return [
+                    // Get the latest price from stock_prices table
+                    $formattedTicker = match ($pick->exchange) {
+                        'ASX' => $pick->ticker . '.AX',
+                        'NZX' => str_contains($pick->ticker, '.NZ') ? $pick->ticker : $pick->ticker . '.NZ',
+                        'NASDAQ', 'NYSE' => $pick->ticker,
+                        default => $pick->ticker,
+                    };
+                    
+                    $latestPrice = DB::table('stock_prices')
+                        ->where('ticker', $formattedTicker)
+                        ->orderBy('created_at', 'desc')
+                        ->first();
+                    
+                    // Use latest price from stock_prices if available, otherwise fall back to stock_picks price
+                    // Add validation for reasonable price ranges
+                    $priceFromDb = $latestPrice && $latestPrice->price > 0 ? (float) $latestPrice->price : null;
+                    $priceFromPick = $pick->price ? (float) $pick->price : null;
+                    
+                    // For ASX stocks, prices should generally be under $100 AUD (with rare exceptions)
+                    // For US stocks, prices can vary widely but should be positive
+                    $isReasonablePrice = function($price, $exchange) {
+                        if (!$price || $price <= 0) return false;
+                        if ($exchange === 'ASX' && $price > 500) return false; // Very high for ASX
+                        return true;
+                    };
+                    
+                    if ($priceFromDb && $isReasonablePrice($priceFromDb, $pick->exchange)) {
+                        $currentPrice = $priceFromDb;
+                    } elseif ($priceFromPick && $isReasonablePrice($priceFromPick, $pick->exchange)) {
+                        $currentPrice = $priceFromPick;
+                    } else {
+                        $currentPrice = null;
+                        \Log::warning('Unrealistic price detected', [
+                            'ticker' => $formattedTicker,
+                            'price_from_db' => $priceFromDb,
+                            'price_from_pick' => $priceFromPick,
+                            'exchange' => $pick->exchange
+                        ]);
+                    }
+                    
+                    // Calculate performance metrics
+                    $performance = $this->calculatePerformanceMetrics($formattedTicker, $currentPrice);
+                    
+                    $stockData = [
                         'id' => $pick->id,
                         'ticker' => $pick->ticker,
                         'name' => $pick->display_name ?? $pick->ticker,
                         'price' => $pick->price ? (float) $pick->price : null,
-                        'current_price' => $pick->current_price ? (float) $pick->current_price : ($pick->price ? (float) $pick->price : null),
+                        'current_price' => $currentPrice,
                         'currency' => $pick->currency ?? 'USD',
                         'exchange' => $pick->exchange ?? '',
                         'created_at' => $pick->created_at?->toISOString(),
@@ -445,7 +496,22 @@ class StockPicksController extends Controller
                         'buy_order_complete' => (bool) ($pick->buy_order_complete ?? false),
                         'stocks_purchased' => $pick->stocks_purchased ? (int) $pick->stocks_purchased : null,
                         'purchase_date' => $pick->purchase_date,
+                        'performance' => $performance,
                     ];
+                    
+                    // Log stock data for debugging
+                    if ($stockData['buy_order_complete'] && $stockData['stocks_purchased'] > 0) {
+                        \Log::info('Stock pick data for dashboard', [
+                            'ticker' => $stockData['ticker'],
+                            'shares' => $stockData['stocks_purchased'],
+                            'current_price' => $stockData['current_price'],
+                            'original_price' => $stockData['price'],
+                            'currency' => $stockData['currency'],
+                            'value_local' => $stockData['current_price'] * $stockData['stocks_purchased']
+                        ]);
+                    }
+                    
+                    return $stockData;
                 });
 
             return response()->json(['data' => $stockPicks]);
@@ -456,5 +522,73 @@ class StockPicksController extends Controller
             ]);
             return response()->json(['error' => 'Internal server error'], 500);
         }
+    }
+
+    /**
+     * Calculate performance metrics for a stock
+     */
+    private function calculatePerformanceMetrics(string $formattedTicker, ?float $currentPrice): array
+    {
+        if (!$currentPrice) {
+            \Log::info('No current price for performance calculation', ['ticker' => $formattedTicker]);
+            return [
+                '7_days' => null,
+                '14_days' => null,
+                '1_month' => null,
+                '3_months' => null,
+            ];
+        }
+
+        $performance = [];
+        $periods = [
+            '7_days' => 7,
+            '14_days' => 14,
+            '1_month' => 30,
+            '3_months' => 90,
+        ];
+
+        \Log::info('Calculating performance for ticker', [
+            'ticker' => $formattedTicker, 
+            'current_price' => $currentPrice,
+            'total_records' => DB::table('stock_prices')->where('ticker', $formattedTicker)->count()
+        ]);
+
+        foreach ($periods as $key => $days) {
+            $targetDate = now()->subDays($days)->toDateString();
+            
+            // Get the closest price to the historical date using the date field (trading date)
+            $historicalPrice = DB::table('stock_prices')
+                ->where('ticker', $formattedTicker)
+                ->where('close_price', '>', 0)
+                ->orderByRaw('ABS(DATEDIFF(date, ?))', [$targetDate])
+                ->first();
+
+            \Log::info('Historical price lookup', [
+                'ticker' => $formattedTicker,
+                'period' => $key,
+                'target_date' => $targetDate,
+                'found_price' => $historicalPrice ? $historicalPrice->close_price : 'none',
+                'found_date' => $historicalPrice ? $historicalPrice->date : 'none'
+            ]);
+
+            if ($historicalPrice && $historicalPrice->close_price > 0) {
+                $oldPrice = (float) $historicalPrice->close_price;
+                $percentChange = (($currentPrice - $oldPrice) / $oldPrice) * 100;
+                $performance[$key] = [
+                    'percentage' => round($percentChange, 2),
+                    'price' => $oldPrice,
+                    'date' => $historicalPrice->date
+                ];
+            } else {
+                $performance[$key] = null;
+            }
+        }
+
+        \Log::info('Performance calculation result', [
+            'ticker' => $formattedTicker,
+            'performance' => $performance
+        ]);
+
+        return $performance;
     }
 }

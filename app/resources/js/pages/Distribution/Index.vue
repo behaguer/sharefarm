@@ -1144,8 +1144,16 @@ async function confirmPurchase() {
       body: JSON.stringify({
         buy_orders: buyOrders.value.map(order => ({
           ticker: order.ticker,
+          name: order.name,
           shares: order.shares,
           price_per_share: order.price_per_share,
+          price_currency: order.price_currency,
+          total_cost: order.total_cost,
+          total_cost_usd: order.total_cost_usd,
+          exchange_rate: order.exchange_rate,
+          exchange_rate_text: order.exchange_rate_text,
+          percentage: order.percentage,
+          allocated_amount: order.allocated_amount,
           currency: order.price_currency
         }))
       })

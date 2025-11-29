@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Position;
+use App\Models\StockPrice;
+use App\Models\Trade;
+use Illuminate\Http\Request;
+
+class DashboardController extends Controller
+{
+    /**
+     * Get dashboard data with positions and current prices
+     */
+    public function getDashboardData(Request $request)
+    {
+        $user = auth()->user();
+        
+        // Get active positions with latest price data
+        $positions = Position::where('user_id', $user->id)
+            ->where('quantity', '>', 0)
+            ->orderBy('last_trade_date', 'desc')
+            ->get()
+            ->map(function ($position) {
+                // Get latest price for this ticker
+                $latestPrice = StockPrice::where('ticker', $position->ticker)
+                    ->orderBy('created_at', 'desc')
+                    ->first();
+                
+                // Calculate current market value and unrealized P&L
+                $currentPrice = $latestPrice ? $latestPrice->price : $position->average_cost_per_share;
+                $marketValue = $position->quantity * $currentPrice;
+                $unrealizedPnl = $marketValue - $position->total_cost_basis;
+                $unrealizedPnlPercentage = $position->total_cost_basis > 0 
+                    ? ($unrealizedPnl / $position->total_cost_basis) * 100 
+                    : 0;
+                
+                return [
+                    'id' => $position->id,
+                    'ticker' => $position->ticker,
+                    'name' => $position->name,
+                    'quantity' => $position->quantity,
+                    'average_cost_per_share' => (float) $position->average_cost_per_share,
+                    'current_price' => (float) $currentPrice,
+                    'cost_currency' => $position->cost_currency,
+                    'total_cost_basis' => (float) $position->total_cost_basis,
+                    'total_cost_basis_usd' => (float) $position->total_cost_basis_usd,
+                    'market_value' => (float) $marketValue,
+                    'unrealized_pnl' => (float) $unrealizedPnl,
+                    'unrealized_pnl_percentage' => (float) $unrealizedPnlPercentage,
+                    'first_trade_date' => $position->first_trade_date?->format('Y-m-d H:i:s'),
+                    'last_trade_date' => $position->last_trade_date?->format('Y-m-d H:i:s'),
+                    'price_updated_at' => $latestPrice?->created_at?->format('Y-m-d H:i:s'),
+                    
+                    // Legacy fields for compatibility with existing Dashboard component
+                    'currency' => $position->cost_currency,
+                    'stocks_purchased' => $position->quantity,
+                    'purchase_date' => $position->last_trade_date?->format('Y-m-d H:i:s'),
+                    'buy_order_complete' => true, // All positions are from completed trades
+                    
+                    // Empty performance data - positions don't track historical performance
+                    'performance' => [
+                        '7_days' => null,
+                        '14_days' => null,
+                        '1_month' => null,
+                        '3_months' => null,
+                    ]
+                ];
+            });
+
+        // Calculate portfolio totals
+        $totalCostBasisUsd = $positions->sum('total_cost_basis_usd');
+        $totalMarketValue = $this->convertPositionsToUSD($positions);
+        $totalUnrealizedPnl = $totalMarketValue - $totalCostBasisUsd;
+        $totalUnrealizedPnlPercentage = $totalCostBasisUsd > 0 
+            ? ($totalUnrealizedPnl / $totalCostBasisUsd) * 100 
+            : 0;
+
+        return response()->json([
+            'positions' => $positions->values(),
+            'summary' => [
+                'total_positions' => $positions->count(),
+                'total_cost_basis_usd' => $totalCostBasisUsd,
+                'total_market_value_usd' => $totalMarketValue,
+                'total_unrealized_pnl' => $totalUnrealizedPnl,
+                'total_unrealized_pnl_percentage' => $totalUnrealizedPnlPercentage,
+            ]
+        ]);
+    }
+
+    /**
+     * Convert positions market values to USD
+     */
+    private function convertPositionsToUSD($positions)
+    {
+        // Use same exchange rates as DistributionController for consistency
+        $exchangeRates = [
+            'USD' => 1.0,
+            'AUD' => 0.65, // 1 AUD = 0.65 USD (inverse of 1.55)
+            'NZD' => 0.57, // 1 NZD = 0.57 USD (inverse of 1.75)
+        ];
+
+        return $positions->sum(function ($position) use ($exchangeRates) {
+            $rate = $exchangeRates[$position['cost_currency']] ?? 1.0;
+            return $position['market_value'] * $rate;
+        });
+    }
+
+    /**
+     * Clear all portfolio data (positions and trades) for the authenticated user
+     */
+    public function clearPortfolioData(Request $request)
+    {
+        $user = auth()->user();
+        
+        try {
+            // Delete all positions for this user
+            $deletedPositions = Position::where('user_id', $user->id)->delete();
+            
+            // Delete all trades for this user
+            $deletedTrades = Trade::where('user_id', $user->id)->delete();
+            
+            \Log::info('Portfolio data cleared for user', [
+                'user_id' => $user->id,
+                'positions_deleted' => $deletedPositions,
+                'trades_deleted' => $deletedTrades
+            ]);
+            
+            return response()->json([
+                'success' => true,
+                'message' => "Portfolio cleared successfully! Deleted {$deletedPositions} positions and {$deletedTrades} trades.",
+                'positions_deleted' => $deletedPositions,
+                'trades_deleted' => $deletedTrades
+            ]);
+            
+        } catch (\Exception $e) {
+            \Log::error('Error clearing portfolio data', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to clear portfolio data',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+}

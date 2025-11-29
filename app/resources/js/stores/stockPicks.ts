@@ -33,16 +33,20 @@ export const useStockPicksStore = defineStore('stockPicks', () => {
 
   // Actions
   async function fetchStockPicks() {
+    console.log('Fetching stock picks from API...')
     loading.value = true
     error.value = null
+    stockPicks.value = [] // Clear existing data to ensure fresh fetch
     
     try {
       const response = await fetch('/api/stock-picks', {
         method: 'GET',
         headers: {
           'Accept': 'application/json',
+          'Cache-Control': 'no-cache',
           'X-CSRF-TOKEN': document.head.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-        }
+        },
+        cache: 'no-store'
       })
 
       if (!response.ok) {
@@ -51,6 +55,7 @@ export const useStockPicksStore = defineStore('stockPicks', () => {
 
       const data = await response.json()
       stockPicks.value = data.data || data || []
+      console.log('Stock picks fetched:', stockPicks.value.length, 'items')
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Failed to fetch stock picks'
       console.error('Error fetching stock picks:', err)
@@ -81,6 +86,11 @@ export const useStockPicksStore = defineStore('stockPicks', () => {
     }
   }
 
+  function clearStockPicks() {
+    stockPicks.value = []
+    error.value = null
+  }
+
   return {
     // State
     stockPicks,
@@ -97,6 +107,7 @@ export const useStockPicksStore = defineStore('stockPicks', () => {
     setStockPicks,
     addStockPick,
     updateStockPick,
-    removeStockPick
+    removeStockPick,
+    clearStockPicks
   }
 })

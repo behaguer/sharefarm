@@ -9,8 +9,8 @@ class StockPrice extends Model
 {
     protected $table = 'stock_prices';
     
-    // Only use created_at timestamp, not updated_at
-    const UPDATED_AT = null;
+    // Now we have both timestamps
+    public $timestamps = true;
     
     protected $fillable = [
         'ticker',
@@ -22,6 +22,8 @@ class StockPrice extends Model
         'volume',
         'dividends',
         'stock_splits',
+        'price',
+        'currency',
     ];
     
     protected $casts = [
@@ -33,7 +35,9 @@ class StockPrice extends Model
         'volume' => 'integer',
         'dividends' => 'decimal:4',
         'stock_splits' => 'decimal:4',
+        'price' => 'decimal:4',
         'created_at' => 'datetime',
+        'updated_at' => 'datetime',
     ];
     
     /**

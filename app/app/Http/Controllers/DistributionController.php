@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Setting;
 use App\Models\StockPick;
 use App\Models\StockPrice;
+use App\Models\Trade;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -204,6 +205,24 @@ class DistributionController extends Controller
             // Use request data if provided, otherwise fall back to settings
             $startingFunds = $request->input('starting_funds') ?? Setting::getValue('portfolio', 'starting_funds', 50000);
             $requestAllocations = $request->input('allocations', []);
+            
+            // CRITICAL: Log the starting funds to track budget issues
+            \Log::info('🚨 BUDGET TRACKING: Buy order generation started', [
+                'user_id' => $user->id,
+                'starting_funds_from_request' => $request->input('starting_funds'),
+                'starting_funds_final' => $startingFunds,
+                'stock_picks_count' => $stockPicks->count(),
+                'allocations_count' => count($requestAllocations)
+            ]);
+            
+            // Validate budget is reasonable (prevent accidental overspend)
+            if ($startingFunds > 100000) {
+                \Log::error('🚨 BUDGET WARNING: Starting funds unusually high', ['starting_funds' => $startingFunds]);
+                return response()->json([
+                    'error' => 'Starting funds amount seems unusually high. Please verify your budget.',
+                    'starting_funds' => $startingFunds
+                ], 400);
+            }
 
             $buyOrders = [];
             
@@ -322,14 +341,22 @@ class DistributionController extends Controller
 
             $totalCostUSD = array_sum(array_column($buyOrders, 'total_cost_usd'));
             
+            \Log::info('🚨 BUDGET TRACKING: Pre-adjustment totals', [
+                'total_cost_usd' => $totalCostUSD,
+                'starting_funds' => $startingFunds,
+                'will_need_adjustment' => $totalCostUSD > $startingFunds,
+                'overage_amount' => $totalCostUSD > $startingFunds ? $totalCostUSD - $startingFunds : 0
+            ]);
+            
             // If total cost exceeds starting funds, adjust the shares proportionally
             if ($totalCostUSD > $startingFunds) {
                 $adjustmentFactor = $startingFunds / $totalCostUSD;
                 
-                \Log::info('Adjusting buy orders due to budget overflow', [
+                \Log::warning('🚨 BUDGET ADJUSTMENT: Reducing shares to fit budget', [
                     'original_total' => $totalCostUSD,
                     'starting_funds' => $startingFunds,
-                    'adjustment_factor' => $adjustmentFactor
+                    'adjustment_factor' => $adjustmentFactor,
+                    'overage' => $totalCostUSD - $startingFunds
                 ]);
                 
                 foreach ($buyOrders as &$order) {
@@ -352,7 +379,43 @@ class DistributionController extends Controller
                 
                 // Recalculate total after adjustment
                 $totalCostUSD = array_sum(array_column($buyOrders, 'total_cost_usd'));
+                
+                \Log::info('🚨 BUDGET ADJUSTMENT: Post-adjustment totals', [
+                    'adjusted_total' => $totalCostUSD,
+                    'target_budget' => $startingFunds,
+                    'remaining_funds' => $startingFunds - $totalCostUSD
+                ]);
             }
+            
+            // CRITICAL: Final validation to ensure we don't exceed budget
+            if ($totalCostUSD > $startingFunds) {
+                \Log::error('🚨 BUDGET VIOLATION: Final total exceeds starting funds!', [
+                    'final_total' => $totalCostUSD,
+                    'starting_funds' => $startingFunds,
+                    'violation_amount' => $totalCostUSD - $startingFunds
+                ]);
+                
+                return response()->json([
+                    'error' => 'Budget calculation error: Total cost exceeds available funds',
+                    'total_cost' => $totalCostUSD,
+                    'starting_funds' => $startingFunds,
+                    'overage' => $totalCostUSD - $startingFunds
+                ], 500);
+            }
+            
+            \Log::info('🚨 BUDGET TRACKING: Final buy orders generated successfully', [
+                'total_cost_usd' => $totalCostUSD,
+                'remaining_funds' => $startingFunds - $totalCostUSD,
+                'budget_utilization_percent' => round(($totalCostUSD / $startingFunds) * 100, 2),
+                'number_of_orders' => count($buyOrders),
+                'orders_summary' => array_map(function($order) {
+                    return [
+                        'ticker' => $order['ticker'],
+                        'shares' => $order['shares'],
+                        'cost_usd' => $order['total_cost_usd']
+                    ];
+                }, $buyOrders)
+            ]);
             
             return response()->json([
                 'buyOrders' => $buyOrders,
@@ -426,7 +489,8 @@ class DistributionController extends Controller
             return ['amount' => $amount, 'rate' => 1.0];
         }
 
-        // Simple exchange rates - in production you'd use a real API
+        // Simple exchange rates - in production you'd use a real API  
+        // Keep original rates for consistency with existing purchases
         $exchangeRates = [
             'USD_AUD' => 1.55, // 1 USD = 1.55 AUD (approximate)
             'USD_NZD' => 1.75, // 1 USD = 1.75 NZD (approximate)
@@ -470,6 +534,32 @@ class DistributionController extends Controller
         $buyOrders = $request->input('buy_orders');
         $purchaseDate = now();
         
+        // CRITICAL: Calculate total purchase value upfront for validation
+        $totalPurchaseValueUSD = array_sum(array_column($buyOrders, 'total_cost_usd'));
+        
+        \Log::info('🚨 PURCHASE CONFIRMATION: Starting purchase execution', [
+            'user_id' => $user->id,
+            'total_orders' => count($buyOrders),
+            'total_value_usd' => $totalPurchaseValueUSD,
+            'purchase_date' => $purchaseDate->format('Y-m-d H:i:s')
+        ]);
+        
+        // Prevent execution of suspiciously large orders
+        if ($totalPurchaseValueUSD > 100000) {
+            \Log::error('🚨 PURCHASE BLOCKED: Total value exceeds safety limit', [
+                'total_value_usd' => $totalPurchaseValueUSD,
+                'safety_limit' => 100000
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'error' => 'Purchase blocked: Total value exceeds safety limit of $100,000',
+                'total_value_usd' => $totalPurchaseValueUSD
+            ], 400);
+        }
+        
+        $createdBuyOrders = [];
+        
         foreach ($buyOrders as $order) {
             // Find the stock pick for this ticker
             $stockPick = StockPick::where('user_id', $user->id)
@@ -477,19 +567,134 @@ class DistributionController extends Controller
                 ->first();
             
             if ($stockPick) {
+                // Extract costs from order data (already calculated in generateBuyOrders)
+                $pricePerShare = $order['price_per_share'] ?? 0;
+                $currency = $order['price_currency'] ?? 'USD';
+                $totalCostLocal = $order['total_cost'] ?? ($order['shares'] * $pricePerShare); // Cost in stock's native currency
+                $totalCostUSD = $order['total_cost_usd'] ?? $this->convertCurrency($totalCostLocal, $currency, 'USD'); // Already converted USD amount
+                $exchangeRate = $order['exchange_rate'] ?? 1;
+                
+                // Create Trade record with proper currency conversion
+                $trade = Trade::create([
+                    'user_id' => $user->id,
+                    'ticker' => $order['ticker'],
+                    'side' => 'buy',
+                    'name' => $order['name'] ?? '',
+                    'shares' => $order['shares'],
+                    'price_per_share' => $pricePerShare,
+                    'price_currency' => $currency,
+                    'total_cost_local' => $totalCostLocal, // Cost in stock's native currency
+                    'total_cost_usd' => $totalCostUSD,     // Cost converted to USD
+                    'exchange_rate' => $exchangeRate,
+                    'exchange_rate_text' => $order['exchange_rate_text'] ?? null,
+                    'order_date' => $purchaseDate,
+                    'status' => 'confirmed',
+                    'order_data' => $order, // Store complete order data as JSON
+                ]);
+                
+                $createdBuyOrders[] = $trade;
+                
                 // Update the stock pick with purchase information
                 $stockPick->update([
                     'stocks_purchased' => $order['shares'],
                     'purchase_date' => $purchaseDate,
                     'buy_order_complete' => true,
                 ]);
+                
+                \Log::info('Purchase confirmed and Trade created', [
+                    'trade_id' => $trade->id,
+                    'ticker' => $order['ticker'],
+                    'shares' => $order['shares'],
+                    'price_per_share' => $pricePerShare,
+                    'currency' => $currency,
+                    'total_cost_local' => $totalCostLocal,
+                    'total_cost_usd' => $totalCostUSD,
+                    'exchange_rate' => $exchangeRate,
+                    'currency_difference' => $totalCostLocal !== $totalCostUSD ? 'YES' : 'NO'
+                ]);
             }
         }
+        
+        \Log::info('🚨 PURCHASE COMPLETED: Total purchase confirmed with Trade records', [
+            'total_value_usd' => $totalPurchaseValueUSD,
+            'purchase_date' => $purchaseDate->format('Y-m-d H:i:s'),
+            'number_of_stocks' => count($buyOrders),
+            'trade_ids' => array_column($createdBuyOrders, 'id'),
+            '⚠️_IMPORTANT' => 'This total will appear on the dashboard as cost basis'
+        ]);
 
         return response()->json([
             'success' => true,
             'message' => 'Purchase confirmed successfully!',
-            'purchase_date' => $purchaseDate->format('Y-m-d H:i:s')
+            'purchase_date' => $purchaseDate->format('Y-m-d H:i:s'),
+            'total_value_usd' => $totalPurchaseValueUSD,
+            'trade_ids' => array_column($createdBuyOrders, 'id')
+        ]);
+    }
+
+    /**
+     * Get trade history for the authenticated user
+     */
+    public function getTradeHistory(Request $request)
+    {
+        $user = auth()->user();
+        
+        $query = $user->trades()
+            ->orderBy('created_at', 'desc');
+            
+        // Optional filtering by ticker
+        if ($request->has('ticker') && $request->ticker) {
+            $query->where('ticker', $request->ticker);
+        }
+        
+        // Optional filtering by status
+        if ($request->has('status') && $request->status) {
+            $query->where('status', $request->status);
+        }
+
+        // Optional filtering by side (buy/sell)
+        if ($request->has('side') && $request->side) {
+            $query->where('side', $request->side);
+        }
+        
+        $trades = $query->get();
+        
+        return response()->json([
+            'trades' => $trades,
+            'total_trades' => $trades->count(),
+            'total_value_usd' => $trades->sum('total_cost_usd'),
+            'buy_trades' => $trades->where('side', 'buy')->count(),
+            'sell_trades' => $trades->where('side', 'sell')->count()
+        ]);
+    }
+
+    /**
+     * Get positions for the authenticated user
+     */
+    public function getPositions(Request $request)
+    {
+        $user = auth()->user();
+        
+        $query = $user->positions()
+            ->orderBy('last_trade_date', 'desc');
+            
+        // Optional filtering by active positions only
+        if ($request->has('active_only') && $request->active_only) {
+            $query->where('quantity', '>', 0);
+        }
+        
+        // Optional filtering by ticker
+        if ($request->has('ticker') && $request->ticker) {
+            $query->where('ticker', $request->ticker);
+        }
+        
+        $positions = $query->get();
+        
+        return response()->json([
+            'positions' => $positions,
+            'total_positions' => $positions->count(),
+            'active_positions' => $positions->where('quantity', '>', 0)->count(),
+            'total_value_usd' => $positions->sum('total_cost_basis_usd')
         ]);
     }
 }

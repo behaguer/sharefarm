@@ -66,4 +66,44 @@ class User extends Authenticatable
     {
         return $this->hasMany(StockPick::class)->where('active', true);
     }
+
+    /**
+     * Get the trades for the user.
+     */
+    public function trades(): HasMany
+    {
+        return $this->hasMany(Trade::class);
+    }
+
+    /**
+     * Get the buy trades for the user.
+     */
+    public function buyTrades(): HasMany
+    {
+        return $this->hasMany(Trade::class)->where('side', 'buy');
+    }
+
+    /**
+     * Get the sell trades for the user.
+     */
+    public function sellTrades(): HasMany
+    {
+        return $this->hasMany(Trade::class)->where('side', 'sell');
+    }
+
+    /**
+     * Get the positions for the user.
+     */
+    public function positions(): HasMany
+    {
+        return $this->hasMany(Position::class);
+    }
+
+    /**
+     * Get the active positions for the user.
+     */
+    public function activePositions(): HasMany
+    {
+        return $this->hasMany(Position::class)->where('quantity', '>', 0);
+    }
 }

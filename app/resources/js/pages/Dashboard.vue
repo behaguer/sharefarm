@@ -3,7 +3,7 @@ import { onMounted, computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Button } from '@/components/ui/button'
-import { useStockPicksStore, type StockPick } from '@/stores/stockPicks'
+import { usePositionsStore, type Position } from '@/stores/positions'
 import { dashboard, stockPicks as stockPicksRoute } from '@/routes'
 import { type BreadcrumbItem } from '@/types'
 import { Head } from '@inertiajs/vue3'
@@ -17,7 +17,9 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ]
 
-const stockPicksStore = useStockPicksStore()
+const positionsStore = usePositionsStore()
+const dashboardData = ref<any>(null)
+const dashboardLoading = ref(false)
 
 // Dynamic exchange rates - exactly matching DistributionController mathematical inverses
 const exchangeRates = ref<Record<string, number>>({
@@ -75,13 +77,13 @@ async function fetchExchangeRates() {
   }
 }
 
-// Only show purchased stocks (completed buy orders)
+// Only show active positions
 const purchasedStocks = computed(() => {
-  return stockPicksStore.stockPicks.filter(pick => pick.buy_order_complete && pick.stocks_purchased && pick.stocks_purchased > 0)
+  return positionsStore.activePositions
 })
 
 const hasPurchasedStocks = computed(() => {
-  return purchasedStocks.value.length > 0
+  return positionsStore.activePositions.length > 0
 })
 
 const totalValue = computed(() => {
@@ -91,36 +93,24 @@ const totalValue = computed(() => {
   console.log('  NZD→USD:', exchangeRates.value.NZD, '(1/1.75 =', 1/1.75, ')')
   console.log('Purchased stocks:', purchasedStocks.value.length)
   
-  const total = purchasedStocks.value.reduce((sum, pick) => {
-    const price = pick.current_price || pick.price || 0
-    const shares = pick.stocks_purchased || 0
-    const valueInLocalCurrency = price * shares
-    const valueInUSD = convertToUSD(valueInLocalCurrency, pick.currency || 'USD')
-    console.log(`${pick.ticker}: ${shares} shares × $${price} ${pick.currency} = $${valueInLocalCurrency.toFixed(2)} ${pick.currency} → $${valueInUSD.toFixed(2)} USD`)
-    return sum + valueInUSD
+  const total = purchasedStocks.value.reduce((sum, position) => {
+    // Use cost basis (what was actually paid) instead of current market price for portfolio value
+    const costBasisUSD = position.total_cost_basis_usd || 0
+    const shares = position.quantity || 0
+    const costPerShare = position.average_cost_per_share || 0
+    console.log(`${position.ticker}: ${shares} shares × $${costPerShare.toFixed(2)} ${position.cost_currency} (cost basis) = $${costBasisUSD.toFixed(2)} USD`)
+    return sum + costBasisUSD
   }, 0)
   
-  // Calculate what the original purchase value would be using purchase prices
-  let originalPurchaseValue = 0
-  purchasedStocks.value.forEach(pick => {
-    if (pick.ticker === 'GOOGL') originalPurchaseValue += 31 * 320.18 // Original purchase price
-    else if (pick.ticker === 'TPG') originalPurchaseValue += 4213 * 3.75 * (1/1.55) // Original purchase price in USD
-    else if (pick.ticker === 'CSL') originalPurchaseValue += 83 * 186.30 * (1/1.55) // Original purchase price in USD  
-    else if (pick.ticker === 'AAPL') originalPurchaseValue += 35 * 278.85 // Original purchase price
-    else if (pick.ticker === 'TMC') originalPurchaseValue += 1436 * 6.96 // Original purchase price
-  })
-  
-  console.log('CURRENT PORTFOLIO VALUE:', total.toFixed(2), 'USD')
-  console.log('ORIGINAL PURCHASE VALUE:', originalPurchaseValue.toFixed(2), 'USD')
-  console.log('Portfolio Performance:', ((total - originalPurchaseValue) / originalPurchaseValue * 100).toFixed(2) + '%')
-  console.log('=== KEY INSIGHT: GOOGL dropped from $320.18 to $170.737 (-46.7%) ===')
+  console.log('PORTFOLIO COST BASIS VALUE:', total.toFixed(2), 'USD')
+  console.log('=== NOW SHOWING COST BASIS (WHAT WAS PAID) ===')
   console.log('=== END CALCULATION ===')
   return total
 })
 
 const totalShares = computed(() => {
   return purchasedStocks.value.reduce((sum, pick) => {
-    return sum + (pick.stocks_purchased || 0)
+    return sum + (pick.quantity || 0)
   }, 0)
 })
 
@@ -132,16 +122,38 @@ function goToStockPicks() {
   router.visit(stockPicksRoute().url)
 }
 
-// Clear stock picks function for testing
-async function clearStockPicks() {
-  if (!confirm('Are you sure you want to clear all purchase data? This will reset all stocks to unpurchased status.')) {
+// Fetch dashboard data from positions API
+async function fetchDashboardData() {
+  try {
+    dashboardLoading.value = true
+    
+    const response = await axios.get('/api/dashboard')
+    
+    if (response.data) {
+      dashboardData.value = response.data
+      // Set positions in store for reactive updates
+      positionsStore.setPositions(response.data.positions || [])
+      console.log('Dashboard data loaded:', response.data.positions?.length, 'positions')
+    }
+  } catch (error) {
+    console.error('Error fetching dashboard data:', error)
+  } finally {
+    dashboardLoading.value = false
+  }
+}
+
+// Clear positions and trades data for testing
+async function refreshPositions() {
+  if (!confirm('Are you sure you want to clear all position and trade data? This will reset your portfolio.')) {
     return
   }
-  
+
   try {
+    dashboardLoading.value = true
+    
     const csrfToken = document.head.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
     
-    const response = await fetch('/debug/clear-stock-picks', {
+    const response = await fetch('/api/clear-portfolio-data', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -154,21 +166,21 @@ async function clearStockPicks() {
     
     if (data.success) {
       alert(data.message)
-      // Refresh the stock picks to show updated state
-      await stockPicksStore.fetchStockPicks()
+      // Refresh the dashboard to show updated state
+      await fetchDashboardData()
     } else {
-      alert('Failed to clear stock picks')
+      alert('Failed to clear portfolio data')
     }
   } catch (error) {
-    console.error('Error clearing stock picks:', error)
-    alert('Error clearing stock picks')
+    console.error('Error clearing portfolio data:', error)
+    alert('Error clearing portfolio data')
+  } finally {
+    dashboardLoading.value = false
   }
-}
-
-onMounted(() => {
+}onMounted(() => {
   // Clear any cached data and force fresh fetch
-  stockPicksStore.clearStockPicks()
-  stockPicksStore.fetchStockPicks()
+  positionsStore.clearPositions()
+  fetchDashboardData()
   fetchExchangeRates()
   console.log('Dashboard mounted with conversion rates:', exchangeRates.value)
 })
@@ -183,16 +195,16 @@ onMounted(() => {
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-medium text-yellow-800 dark:text-yellow-200">Debug Tools</h3>
                 <button
-                    @click="clearStockPicks"
+                    @click="refreshPositions"
                     class="inline-flex items-center px-3 py-1 border border-red-300 shadow-sm text-xs font-medium rounded text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 dark:bg-gray-800 dark:text-red-400 dark:border-red-600 dark:hover:bg-red-900/20"
                 >
-                    Clear Purchase Data
+                    Clear Portfolio Data
                 </button>
             </div>
         </div>
 
         <!-- Loading State -->
-        <div v-if="stockPicksStore.loading" class="flex h-full flex-1 items-center justify-center">
+        <div v-if="dashboardLoading || positionsStore.loading" class="flex h-full flex-1 items-center justify-center">
             <div class="text-center">
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-gray-100 mx-auto mb-4"></div>
                 <p class="text-gray-600 dark:text-gray-400">Loading your portfolio...</p>
@@ -200,10 +212,10 @@ onMounted(() => {
         </div>
 
         <!-- Error State -->
-        <div v-else-if="stockPicksStore.error" class="flex h-full flex-1 items-center justify-center">
+        <div v-else-if="positionsStore.error" class="flex h-full flex-1 items-center justify-center">
             <div class="text-center">
-                <p class="text-red-600 dark:text-red-400 mb-4">{{ stockPicksStore.error }}</p>
-                <Button @click="stockPicksStore.fetchStockPicks()" variant="outline">
+                <p class="text-red-600 dark:text-red-400 mb-4">{{ positionsStore.error }}</p>
+                <Button @click="fetchDashboardData()" variant="outline">
                     Try Again
                 </Button>
             </div>
@@ -240,10 +252,11 @@ onMounted(() => {
                 <div class="relative overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border bg-white dark:bg-gray-800 p-6">
                     <div class="flex items-center justify-between">
                         <div>
-                            <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Portfolio Value</p>
+                            <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Portfolio Cost Basis</p>
                             <p class="text-2xl font-bold text-gray-900 dark:text-gray-100">
                                 ${{ totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
                             </p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Amount invested</p>
                         </div>
                         <DollarSign class="h-8 w-8 text-green-600" />
                     </div>
@@ -341,10 +354,10 @@ onMounted(() => {
                                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ pick.name }}</p>
                                         <div class="flex flex-col gap-1 mt-1">
                                             <p class="text-sm text-gray-600 dark:text-gray-300">
-                                                ${{ (pick.current_price || pick.price || 0).toFixed(2) }} {{ pick.currency }}
+                                                ${{ (pick.current_price || pick.average_cost_per_share || 0).toFixed(2) }} {{ pick.cost_currency }}
                                             </p>
                                             <p class="text-xs text-gray-500 dark:text-gray-400">
-                                                ${{ convertToUSD((pick.current_price || pick.price || 0) * pick.stocks_purchased, pick.currency || 'USD').toFixed(2) }} USD total
+                                                ${{ convertToUSD((pick.current_price || pick.average_cost_per_share || 0) * pick.quantity, pick.cost_currency || 'USD').toFixed(2) }} USD total
                                             </p>
                                         </div>
                                     </div>
@@ -354,7 +367,7 @@ onMounted(() => {
                             <!-- Shares -->
                             <div class="text-right">
                                 <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                    {{ pick.stocks_purchased?.toLocaleString() }} shares
+                                    {{ pick.quantity?.toLocaleString() }} shares
                                 </p>
                                 <p v-if="pick.purchase_date" class="text-xs text-gray-400 dark:text-gray-500">
                                     {{ new Date(pick.purchase_date).toLocaleDateString() }}
@@ -364,7 +377,7 @@ onMounted(() => {
                             <!-- Performance Columns -->
                             <!-- 7 Days -->
                             <div class="text-right">
-                                <div v-if="pick.performance?.['7_days'] !== null" 
+                                <div v-if="pick.performance?.['7_days'] !== null && pick.performance['7_days'].percentage !== 0" 
                                      :class="[
                                        'inline-flex flex-col items-end px-2 py-1 rounded text-xs font-medium',
                                        pick.performance['7_days'].percentage > 0 
@@ -373,17 +386,17 @@ onMounted(() => {
                                            ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                                      ]">
-                                    <span>{{ pick.performance['7_days'].percentage > 0 ? '+' : '' }}{{ pick.performance['7_days'].percentage }}%</span>
-                                    <span class="text-xs opacity-75">${{ pick.performance['7_days'].price.toFixed(2) }}</span>
+                                <span>{{ pick.performance['3_months'].percentage > 0 ? '+' : '' }}{{ pick.performance['3_months'].percentage }}%</span>
+                                    <span class="text-xs opacity-75">${{ pick.performance['3_months'].price.toFixed(2) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
-                                    N/A
+                                    No Data
                                 </span>
                             </div>
 
                             <!-- 14 Days -->
                             <div class="text-right">
-                                <div v-if="pick.performance?.['14_days'] !== null" 
+                                <div v-if="pick.performance?.['14_days'] !== null && pick.performance['14_days'].percentage !== 0" 
                                      :class="[
                                        'inline-flex flex-col items-end px-2 py-1 rounded text-xs font-medium',
                                        pick.performance['14_days'].percentage > 0 
@@ -396,13 +409,13 @@ onMounted(() => {
                                     <span class="text-xs opacity-75">${{ pick.performance['14_days'].price.toFixed(2) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
-                                    N/A
+                                    No Data
                                 </span>
                             </div>
 
                             <!-- 1 Month -->
                             <div class="text-right">
-                                <div v-if="pick.performance?.['1_month'] !== null" 
+                                <div v-if="pick.performance?.['1_month'] !== null && pick.performance['1_month'].percentage !== 0" 
                                      :class="[
                                        'inline-flex flex-col items-end px-2 py-1 rounded text-xs font-medium',
                                        pick.performance['1_month'].percentage > 0 
@@ -415,13 +428,13 @@ onMounted(() => {
                                     <span class="text-xs opacity-75">${{ pick.performance['1_month'].price.toFixed(2) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
-                                    N/A
+                                    No Data
                                 </span>
                             </div>
 
                             <!-- 3 Months -->
                             <div class="text-right">
-                                <div v-if="pick.performance?.['3_months'] !== null" 
+                                <div v-if="pick.performance?.['3_months'] !== null && pick.performance['3_months'].percentage !== 0" 
                                      :class="[
                                        'inline-flex flex-col items-end px-2 py-1 rounded text-xs font-medium',
                                        pick.performance['3_months'].percentage > 0 
@@ -434,7 +447,7 @@ onMounted(() => {
                                     <span class="text-xs opacity-75">${{ pick.performance['3_months'].price.toFixed(2) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
-                                    N/A
+                                    No Data
                                 </span>
                             </div>
                         </div>

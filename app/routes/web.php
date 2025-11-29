@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\ExchangeRateController;
 use App\Http\Controllers\RefreshStockPricesController;
@@ -25,6 +26,14 @@ Route::get('stock-picks', [StockPicksController::class, 'index'])
 Route::get('api/stock-picks', [StockPicksController::class, 'api'])
     ->middleware(['auth', 'verified'])
     ->name('api.stock-picks');
+
+Route::get('api/dashboard', [DashboardController::class, 'getDashboardData'])
+    ->middleware(['auth', 'verified'])
+    ->name('api.dashboard');
+
+Route::post('api/clear-portfolio-data', [DashboardController::class, 'clearPortfolioData'])
+    ->middleware(['auth', 'verified'])
+    ->name('api.clear-portfolio-data');
 
 Route::get('api/exchange-rates', [ExchangeRateController::class, 'index'])
     ->middleware(['auth', 'verified'])
@@ -63,9 +72,13 @@ Route::post('distribution/confirm-purchase', [DistributionController::class, 'co
     ->middleware(['auth', 'verified'])
     ->name('distribution.confirm-purchase');
 
-Route::get('distribution/buy-order-history', [DistributionController::class, 'getBuyOrderHistory'])
+Route::get('distribution/trade-history', [DistributionController::class, 'getTradeHistory'])
     ->middleware(['auth', 'verified'])
-    ->name('distribution.buy-order-history');
+    ->name('distribution.trade-history');
+
+Route::get('distribution/positions', [DistributionController::class, 'getPositions'])
+    ->middleware(['auth', 'verified'])
+    ->name('distribution.positions');
 
 // Debug routes
 Route::get('/debug/prices', [App\Http\Controllers\DebugController::class, 'checkPrices']);
