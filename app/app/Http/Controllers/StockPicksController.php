@@ -414,4 +414,47 @@ class StockPicksController extends Controller
             'stock_count' => count($createdPicks)
         ]);
     }
+
+    /**
+     * API endpoint to get current user's stock picks
+     */
+    public function api()
+    {
+        try {
+            $user = Auth::user();
+            
+            if (!$user) {
+                return response()->json(['error' => 'User not authenticated'], 401);
+            }
+
+            $stockPicks = $user->stockPicks()
+                ->where('active', true)
+                ->orderBy('created_at', 'desc')
+                ->get()
+                ->map(function ($pick) {
+                    return [
+                        'id' => $pick->id,
+                        'ticker' => $pick->ticker,
+                        'name' => $pick->display_name ?? $pick->ticker,
+                        'price' => $pick->price ? (float) $pick->price : null,
+                        'current_price' => $pick->current_price ? (float) $pick->current_price : ($pick->price ? (float) $pick->price : null),
+                        'currency' => $pick->currency ?? 'USD',
+                        'exchange' => $pick->exchange ?? '',
+                        'created_at' => $pick->created_at?->toISOString(),
+                        'updated_at' => $pick->updated_at?->toISOString(),
+                        'buy_order_complete' => (bool) ($pick->buy_order_complete ?? false),
+                        'stocks_purchased' => $pick->stocks_purchased ? (int) $pick->stocks_purchased : null,
+                        'purchase_date' => $pick->purchase_date,
+                    ];
+                });
+
+            return response()->json(['data' => $stockPicks]);
+        } catch (\Exception $e) {
+            \Log::error('Stock picks API error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json(['error' => 'Internal server error'], 500);
+        }
+    }
 }

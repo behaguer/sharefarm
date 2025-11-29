@@ -6,10 +6,10 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { dashboard, stockPicks } from '@/routes';
+import { dashboard, stockPicks, distribution } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
-import { Search, X, TrendingUp, Building2, RefreshCw, DollarSign } from 'lucide-vue-next';
+import { Search, X, TrendingUp, Building2, RefreshCw, DollarSign, ArrowRight } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface Ticker {
@@ -146,6 +146,16 @@ const hasPicksWithPrices = computed(() => {
     return selectedPicks.value.some(pick => pick.formatted_price);
 });
 
+// Check if user has complete set of 5 saved stocks
+const hasCompletePortfolio = computed(() => {
+    return selectedPicks.value.length === 5 && selectedPicks.value.length === props.currentPicks.length;
+});
+
+// Navigate to distribution page
+const goToDistribution = () => {
+    window.location.href = distribution().url;
+};
+
 // Get exchange badge color
 const getExchangeBadgeVariant = (exchange: string) => {
     switch (exchange) {
@@ -176,7 +186,11 @@ const getExchangeBadgeVariant = (exchange: string) => {
                         Select up to 5 stock tickers from ASX, NZX, NASDAQ, and NYSE exchanges
                     </p>
                     <div v-if="selectedPicks.length > 0" class="mt-2 space-y-1">
-                        <div v-if="isRefreshing" class="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400">
+                        <div v-if="hasCompletePortfolio" class="flex items-center gap-1 text-sm text-green-600 dark:text-green-400 font-medium">
+                            <TrendingUp class="h-4 w-4" />
+                            <span>✨ Portfolio complete! You can now set up your distribution strategy.</span>
+                        </div>
+                        <div v-else-if="isRefreshing" class="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400">
                             <RefreshCw class="h-4 w-4 animate-spin" />
                             <span>Fetching latest prices from external data sources...</span>
                         </div>
@@ -207,6 +221,14 @@ const getExchangeBadgeVariant = (exchange: string) => {
                         class="min-w-[100px]"
                     >
                         {{ form.processing ? 'Saving...' : 'Save Picks' }}
+                    </Button>
+                    <Button 
+                        v-if="hasCompletePortfolio"
+                        @click="goToDistribution"
+                        class="min-w-[150px] bg-green-600 hover:bg-green-700"
+                    >
+                        <ArrowRight class="h-4 w-4 mr-1" />
+                        Go to Distribution
                     </Button>
                 </div>
             </div>

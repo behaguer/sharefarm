@@ -21,6 +21,10 @@ Route::get('stock-picks', [StockPicksController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('stock-picks');
 
+Route::get('api/stock-picks', [StockPicksController::class, 'api'])
+    ->middleware(['auth', 'verified'])
+    ->name('api.stock-picks');
+
 Route::post('stock-picks', [StockPicksController::class, 'store'])
     ->middleware(['auth', 'verified']);
 
