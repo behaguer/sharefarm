@@ -141,7 +141,7 @@ AHL|Aspen Insurance Holdings Limited Class A Ordinary Shares|N|AHL|N|100|N|AHL
 AHL$D|Aspen Insurance Holdings Limited 5.625% Perpetual Non-Cumulative Preference Shares|N|AHLpD|N|100|N|AHL-D
 AHL$E|Aspen Insurance Holdings Limited Depositary Shares, each representing a 1/1000th interest in a share of 5.625% Perpetual Non-Cumulative Preference Shares|N|AHLpE|N|100|N|AHL-E
 AHL$F|Aspen Insurance Holdings Limited Depositary Shares, each representing a 1/1,000th Interest in a 7.00% Perpetual Non-Cumulative Preference Share|N|AHLpF|N|100|N|AHL-F
-AHLT|American Beacon Select Funds American Beacon AHL Trend ETF|P|AHLT|Y|100|N|AHLT
+AHLT|AHL Trend ETF|P|AHLT|Y|100|N|AHLT
 AHR|American Healthcare REIT, Inc. Common Stock|N|AHR|N|100|N|AHR
 AHT|Ashford Hospitality Trust Inc Common Stock|N|AHT|N|100|N|AHT
 AHT$D|Ashford Hospitality Trust Inc 8.45% Series D Cumulative Preferred Stock|N|AHTpD|N|100|N|AHT-D
@@ -227,7 +227,7 @@ AMG|Affiliated Managers Group, Inc. Common Stock|N|AMG|N|100|N|AMG
 AMH|American Homes 4 Rent Common Shares of Beneficial Interest|N|AMH|N|100|N|AMH
 AMH$G|American Homes 4 Rent Series G cumulative redeemable perpetual preferred shares of beneficial interest|N|AMHpG|N|100|N|AMH-G
 AMH$H|American Homes 4 Rent Series H cumulative redeemable perpetual Preferred Shares of Beneficial Interest|N|AMHpH|N|100|N|AMH-H
-AMJB|JPMorgan Chase & Co. Alerian MLP Index ETNs due January 28, 2044|P|AMJB|Y|100|N|AMJB
+AMJB|Alerian MLP Index ETN|P|AMJB|Y|100|N|AMJB
 AMLP|Alerian MLP ETF|P|AMLP|Y|100|N|AMLP
 AMN|AMN Healthcare Services Inc|N|AMN|N|100|N|AMN
 AMOM|QRAFT AI-Enhanced U.S. Large Cap Momentum ETF|P|AMOM|Y|100|N|AMOM
@@ -910,6 +910,7 @@ BWG|BrandywineGLOBAL Global Income Opportunities Fund Inc.|N|BWG|N|100|N|BWG
 BWLP|BW LPG Limited Common Shares|N|BWLP|N|100|N|BWLP
 BWMX|Betterware de Mexico, S.A.P.I. de C.V. Ordinary Shares|N|BWMX|N|100|N|BWMX
 BWNB|Babcock & Wilcox Enterprises, Inc. 6.50% Senior Notes due 2026|N|BWNB|N|100|N|BWNB
+BWOW|Bitwise Dogecoin ETF|P|BWOW|Y|100|N|BWOW
 BWSN|Babcock & Wilcox Enterprises, Inc. 8.125% Senior Notes due 2026|N|BWSN|N|100|N|BWSN
 BWTG|Brendan Wood TopGun Index ETF|Z|BWTG|Y|100|N|BWTG
 BWX|SPDR Bloomberg International Treasury Bond ETF|P|BWX|Y|100|N|BWX
@@ -1279,7 +1280,7 @@ CR|Crane Company Common Stock|N|CR|N|100|N|CR
 CRAK|VanEck Oil Refiners ETF|P|CRAK|Y|100|N|CRAK
 CRBD|Corebridge Financial Inc. 6.375% Junior Subordinated Notes due 2064|N|CRBD|N|100|N|CRBD
 CRBG|Corebridge Financial Inc. Common Stock|N|CRBG|N|100|N|CRBG
-CRBN|iShares MSCI ACWI Low Carbon Target ETF|P|CRBN|Y|100|N|CRBN
+CRBN|iShares Low Carbon Optimized MSCI ACWI ETF|P|CRBN|Y|100|N|CRBN
 CRC|California Resources Corporation Common Stock|N|CRC|N|100|N|CRC
 CRCA|ProShares Ultra CRCL|P|CRCA|Y|100|N|CRCA
 CRCD|T-REX 2X Inverse CRCL Daily Target ETF|Z|CRCD|Y|100|N|CRCD
@@ -1386,7 +1387,7 @@ CWEN.A|Clearway Energy, Inc. Class A Common Stock|N|CWEN.A|N|100|N|CWEN.A
 CWH|Camping World Holdings, Inc. Class A Common Stock|N|CWH|N|100|N|CWH
 CWI|SPDR MSCI ACWI ex-US ETF|P|CWI|Y|100|N|CWI
 CWII|REX CRWV Growth & Income ETF|Z|CWII|Y|100|N|CWII
-CWK|Cushman & Wakefield plc Ordinary Shares|N|CWK|N|100|N|CWK
+CWK|Cushman & Wakefield Ltd. Common Shares|N|CWK|N|100|N|CWK
 CWS|AdvisorShares Focused Equity ETF|P|CWS|Y|100|N|CWS
 CWT|California Water Service Group Common Stock|N|CWT|N|100|N|CWT
 CWVX|Tradr 2X Long CRWV Daily ETF|Z|CWVX|Y|100|N|CWVX
@@ -2177,7 +2178,7 @@ FETH|Fidelity Ethereum Fund Fidelity Ethereum Fund|Z|FETH|Y|100|N|FETH
 FEUS|FlexShares ESG & Climate US Large Cap Core Index Fund|P|FEUS|Y|100|N|FEUS
 FEZ|SPDR DJ Euro STOXX 50 Etf|P|FEZ|Y|100|N|FEZ
 FF|FutureFuel Corp.  Common shares|N|FF|N|100|N|FF
-FFA|First Trust Enhanced Equity Income Fund|N|FFA|N|100|N|FFA
+FFA|First Trust Enhanced Equity Income Fund Common Shares of Beneficial Interest|N|FFA|N|100|N|FFA
 FFC|Flaherty & Crumrine Preferred and Income Securities Fund Incorporated|N|FFC|N|100|N|FFC
 FFDI|Fidelity Fundamental Developed International ETF|Z|FFDI|Y|100|N|FFDI
 FFEB|FT Vest U.S. Equity Buffer ETF - February|Z|FFEB|Y|100|N|FFEB
@@ -2315,7 +2316,7 @@ FMQQ|FMQQ The Next Frontier Internet ETF|P|FMQQ|Y|100|N|FMQQ
 FMS|Fresenius Medical Care AG American Depositary Shares (Each representing 1/2 of an Ordinary Share)|N|FMS|N|100|N|FMS
 FMTL|First Trust Indxx Critical Metals ETF|P|FMTL|Y|100|N|FMTL
 FMX|Fomento Economico Mexicano S.A.B. de C.V. Common Stock|N|FMX|N|100|N|FMX
-FMY|First Trust Motgage Income Fund Common Shares of Beneficial Interest|N|FMY|N|100|N|FMY
+FMY|First Trust Mortgage Income Fund Common Shares of Beneficial Interest|N|FMY|N|100|N|FMY
 FN|Fabrinet Ordinary Shares|N|FN|N|40|N|FN
 FNB|F.N.B. Corporation Common Stock|N|FNB|N|100|N|FNB
 FNCL|Fidelity MSCI Financials Index ETF|P|FNCL|Y|100|N|FNCL
@@ -2538,7 +2539,7 @@ GFF|Griffon Corporation Common Stock|N|GFF|N|100|N|GFF
 GFI|Gold Fields Limited American Depositary Shares|N|GFI|N|100|N|GFI
 GFL|GFL Environmental Inc. Subordinate voting shares, no par value|N|GFL|N|100|N|GFL
 GFR|Greenfire Resources Ltd. Common Shares|N|GFR|N|100|N|GFR
-GFR.V|Greenfire Resources Ltd. Rights (expiring December 16, 2025) Rights when issued|N|GFRrw|N|100|N|GFR^#
+GFR.R|Greenfire Resources Ltd. Rights (expiring December 16, 2025) Rights|N|GFRr|N|100|N|GFR^
 GGB|Gerdau S.A. Common Stock|N|GGB|N|100|N|GGB
 GGG|Graco Inc. Common Stock|N|GGG|N|100|N|GGG
 GGM|GGM Macro Alignment ETF|P|GGM|Y|100|N|GGM
@@ -2555,9 +2556,7 @@ GGZ|Gabelli Global Small and Mid Cap Value Trust (The) Common Shares of Benefici
 GHC|Graham Holdings Company Common Stock|N|GHC|N|10|N|GHC
 GHG|GreenTree Hospitality Group Ltd. American depositary shares, each representing one Class A ordinary share|N|GHG|N|100|N|GHG
 GHI|Greystone Housing Impact Investors LP Beneficial Unit Certificates representing assignments of limited partnership interests|N|GHI|N|100|N|GHI
-GHLD|Guild Holdings Company Class A Common Stock|N|GHLD|N|100|N|GHLD
 GHM|Graham Corporation Common Stock|N|GHM|N|100|N|GHM
-GHMS|Goose Hollow Multi-Strategy Income ETF|Z|GHMS|Y|100|N|GHMS
 GHTA|Goose Hollow Tactical Allocation ETF|Z|GHTA|Y|100|N|GHTA
 GHY|PGIM Global High Yield Fund, Inc.|N|GHY|N|100|N|GHY
 GHYB|Goldman Sachs Access High Yield Corporate Bond ETF|P|GHYB|Y|100|N|GHYB
@@ -3201,7 +3200,6 @@ IPAC|iShares Core MSCI Pacific ETF|P|IPAC|Y|100|N|IPAC
 IPAV|Global X Infrastructure Development ex-U.S. ETF|Z|IPAV|Y|100|N|IPAV
 IPAY|Amplify Digital Payments ETF|P|IPAY|Y|100|N|IPAY
 IPB|Merrill Lynch & Co., Inc. 6.0518% Index Plus Trust Certificates Series 2003-1|N|IPB|Y|100|N|IPB
-IPG|Interpublic Group of Companies, Inc. (The) Common Stock|N|IPG|N|100|N|IPG
 IPI|Intrepid Potash, Inc Common Stock|N|IPI|N|100|N|IPI
 IPO|Renaissance IPO ETF|P|IPO|Y|100|N|IPO
 IPOS|Renaissance Capital Greenwich Fund|P|IPOS|Y|100|N|IPOS
@@ -4102,7 +4100,7 @@ MTR|Mesa Royalty Trust Common Stock|N|MTR|N|100|N|MTR
 MTRA|Invesco International Growth Focus ETF|Z|MTRA|Y|100|N|MTRA
 MTRN|Materion Corporation|N|MTRN|N|100|N|MTRN
 MTUL|ETRACS 2x Leveraged MSCI US Momentum Factor TR ETN|P|MTUL|Y|100|N|MTUL
-MTUM|ETF|Z|MTUM|Y|40|N|MTUM
+MTUM|iShares MSCI USA Momentum Factor ETF|Z|MTUM|Y|40|N|MTUM
 MTUS|Metallus Inc. Common Shares|N|MTUS|N|100|N|MTUS
 MTW|Manitowoc Company, Inc. (The) Common Stock|N|MTW|N|100|N|MTW
 MTX|Minerals Technologies Inc. Common Stock|N|MTX|N|100|N|MTX
@@ -4470,7 +4468,7 @@ OGSP|Obra High Grade Structured Products ETF|P|OGSP|Y|100|N|OGSP
 OHI|Omega Healthcare Investors, Inc. Common Stock|N|OHI|N|100|N|OHI
 OI|O-I Glass, Inc. Common Stock|N|OI|N|100|N|OI
 OIA|Invesco Municipal Income Opportunities Trust Common Stock|N|OIA|N|100|N|OIA
-OIH|ETF|P|OIH|Y|40|N|OIH
+OIH|VanEck Oil Services ETF|P|OIH|Y|40|N|OIH
 OII|Oceaneering International, Inc. Common Stock|N|OII|N|100|N|OII
 OILD|MicroSectors Oil & Gas Exp. & Prod. -3x Inverse Leveraged ETN|P|OILD|Y|100|N|OILD
 OILK|ProShares K-1 Free Crude Oil ETF|Z|OILK|Y|100|N|OILK
@@ -4479,6 +4477,7 @@ OILU|MicroSectors Oil & Gas Exp. & Prod. 3x Leveraged ETN|P|OILU|Y|100|N|OILU
 OIS|Oil States International, Inc. Common Stock|N|OIS|N|100|N|OIS
 OKE|ONEOK, Inc. Common Stock|N|OKE|N|100|N|OKE
 OKLO|Oklo Inc. Class A common stock|N|OKLO|N|100|N|OKLO
+OKLS|Defiance Daily Target 2X Short OKLO ETF|P|OKLS|Y|100|N|OKLS
 OKTX|Tradr 2X Long OKTA Daily ETF|Z|OKTX|Y|100|N|OKTX
 OLN|Olin Corporation Common Stock|N|OLN|N|100|N|OLN
 OLP|One Liberty Properties, Inc. Common Stock|N|OLP|N|100|N|OLP
@@ -5268,6 +5267,7 @@ RWT$A|Redwood Trust, Inc. 10.00% Series A Fixed-Rate Reset Cumulative Redeemable
 RWTN|Redwood Trust, Inc. 9.125% Senior Notes Due 2029|N|RWTN|N|100|N|RWTN
 RWTO|Redwood Trust, Inc. 9.00% Senior Notes Due 2029|N|RWTO|N|100|N|RWTO
 RWTP|Redwood Trust, Inc. 9.125% Senior Notes Due 2030|N|RWTP|N|100|N|RWTP
+RWTQ|Redwood Trust, Inc. 9.500% Senior Notes Due 2030|N|RWTQ|N|100|N|RWTQ
 RWX|SPDR DJ Wilshire Intl Real Estate|P|RWX|Y|100|N|RWX
 RXD|ProShares UltraShort Health Care|P|RXD|Y|100|N|RXD
 RXI|iShares Global Consumer Discretionary ETF|P|RXI|Y|100|N|RXI
@@ -5578,7 +5578,7 @@ SMOT|VanEck Morningstar SMID Moat ETF|Z|SMOT|Y|100|N|SMOT
 SMP|Standard Motor Products, Inc. Common Stock|N|SMP|N|100|N|SMP
 SMR|NuScale Power Corporation Class A Common Stock|N|SMR|N|100|N|SMR
 SMRT|SmartRent, Inc. Class A Common Stock|N|SMRT|N|100|N|SMRT
-SMTH|ALPS|P|SMTH|Y|100|N|SMTH
+SMTH|ALPS Smith Core Plus Bond ETF|P|SMTH|Y|100|N|SMTH
 SMU|Tradr 2X Long SMR Daily ETF|Z|SMU|Y|100|N|SMU
 SMUP|T-REX 2X Long SMR Daily Target ETF|Z|SMUP|Y|100|N|SMUP
 SMWB|Similarweb Ltd. Ordinary Shares|N|SMWB|N|100|N|SMWB
@@ -6426,8 +6426,8 @@ VNTG|Vantage Corp Class A Ordinary Shares|A|VNTG|N|100|N|VNTG
 VO|Vanguard Mid-Cap VIPERs Index Fund|P|VO|Y|40|N|VO
 VOC|VOC Energy Trust Units of Beneficial Interest|N|VOC|N|100|N|VOC
 VOE|Vanguard Mid-Cap Value ETF|P|VOE|Y|100|N|VOE
-VOO|ETF|P|VOO|Y|40|N|VOO
-VOOG|ETF|P|VOOG|Y|40|N|VOOG
+VOO|Vanguard S&P 500 ETF|P|VOO|Y|40|N|VOO
+VOOG|Vanguard S&P 500 Growth ETF|P|VOOG|Y|40|N|VOOG
 VOOV|Vanguard S&P 500 Value ETF|P|VOOV|Y|100|N|VOOV
 VOT|Mid-Cap Growth Index Viper Shs ETF|P|VOT|Y|40|N|VOT
 VOX|Vanguard Communication Services  ETF|P|VOX|Y|100|N|VOX
@@ -6848,4 +6848,4 @@ ZVOL|Volatility Premium Plus ETF|Z|ZVOL|Y|100|N|ZVOL
 ZVV|NYSE ARCA test stock|P|ZVV|N|100|Y|ZVV
 ZWS|Zurn Elkay Water Solutions Corporation Common Stock|N|ZWS|N|100|N|ZWS
 ZXIET|IEX Test Company Test Symbol Three for IEX|V|ZXIET|N|100|Y|ZXIET
-File Creation Time: 1124202503:03||||||
+File Creation Time: 1128202521:31||||||
