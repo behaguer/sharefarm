@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DistributionController;
+use App\Http\Controllers\RefreshStockPricesController;
 use App\Http\Controllers\StockPicksController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -21,5 +23,36 @@ Route::get('stock-picks', [StockPicksController::class, 'index'])
 
 Route::post('stock-picks', [StockPicksController::class, 'store'])
     ->middleware(['auth', 'verified']);
+
+
+
+Route::post('stock-prices/refresh', [RefreshStockPricesController::class, 'refresh'])
+    ->middleware(['auth', 'verified'])
+    ->name('stock-prices.refresh');
+
+Route::get('distribution', [DistributionController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('distribution');
+
+Route::post('distribution/allocation', [DistributionController::class, 'updateAllocation'])
+    ->middleware(['auth', 'verified'])
+    ->name('distribution.allocation');
+
+Route::post('distribution/preview-shares', [DistributionController::class, 'previewShares'])
+    ->middleware(['auth', 'verified'])
+    ->name('distribution.preview-shares');
+
+Route::post('distribution/buy-orders', [DistributionController::class, 'generateBuyOrders'])
+    ->middleware(['auth', 'verified'])
+    ->name('distribution.buy-orders');
+
+Route::post('distribution/confirm-purchase', [DistributionController::class, 'confirmPurchase'])
+    ->middleware(['auth', 'verified'])
+    ->name('distribution.confirm-purchase');
+
+// Debug route
+Route::get('/debug/prices', [App\Http\Controllers\DebugController::class, 'checkPrices']);
+
+
 
 require __DIR__.'/settings.php';

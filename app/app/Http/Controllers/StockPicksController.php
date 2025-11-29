@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+
 use App\Models\StockPick;
 use App\Services\StockPriceService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Artisan;
 use Inertia\Inertia;
 
 class StockPicksController extends Controller
@@ -145,63 +148,270 @@ class StockPicksController extends Controller
         // Delete all current active picks for the user
         $user->stockPicks()->where('active', true)->delete();
         
-        // Initialize batch results
-        $batchResults = [];
+        // Create new active picks and track ones that need price fetching
+        $createdPicks = [];
+        $picksNeedingPrices = [];
         
-        // For refresh operations, batch process all tickers first
-        if ($isRefresh) {
-            Log::info('Starting batch refresh for user picks', [
+        foreach ($validated['picks'] as $pick) {
+            if ($isRefresh) {
+                // For refresh operations, create picks without prices and queue price fetching
+                $stockPick = StockPick::create([
+                    'user_id' => $user->id,
+                    'ticker' => $pick['symbol'],
+                    'exchange' => $pick['exchange'],
+                    'display_name' => $pick['display'],
+                    'price' => null, // Will be filled by price refresh
+                    'currency' => $this->getCurrencyForExchange($pick['exchange']),
+                    'price_updated_at' => null,
+                    'active' => true,
+                ]);
+                
+                $createdPicks[] = [
+                    'id' => $stockPick->id,
+                    'ticker' => $pick['symbol'],
+                    'exchange' => $pick['exchange'],
+                ];
+            } else {
+                // Normal operation - check database for cached prices
+                $priceData = $priceService->getCachedPrice($pick['symbol'], $pick['exchange']);
+                
+                $stockPick = StockPick::create([
+                    'user_id' => $user->id,
+                    'ticker' => $pick['symbol'],
+                    'exchange' => $pick['exchange'],
+                    'display_name' => $pick['display'],
+                    'price' => $priceData['price'] ?? null,
+                    'currency' => $priceData['currency'] ?? $this->getCurrencyForExchange($pick['exchange']),
+                    'price_updated_at' => $priceData['timestamp'] ?? null,
+                    'active' => true,
+                ]);
+                
+                // If no price was found, add to list for price fetching
+                if (!$priceData || !$priceData['price']) {
+                    $picksNeedingPrices[] = [
+                        'id' => $stockPick->id,
+                        'ticker' => $pick['symbol'],
+                        'exchange' => $pick['exchange'],
+                    ];
+                }
+            }
+        }
+        
+        // Handle price fetching for both refresh operations and normal saves with missing prices
+        $tickersToRefresh = [];
+        $fetchMessage = '';
+        
+        if ($isRefresh && !empty($createdPicks)) {
+            // Refresh operation - fetch prices for all picks
+            $tickersToRefresh = $createdPicks;
+            $fetchMessage = 'real-time prices';
+            
+            Log::info('Starting direct price refresh for real-time prices', [
                 'user_id' => $user->id,
-                'ticker_count' => count($validated['picks'])
+                'stock_count' => count($createdPicks)
             ]);
+        } elseif (!$isRefresh && !empty($picksNeedingPrices)) {
+            // Normal save - fetch prices only for tickers without prices
+            $tickersToRefresh = $picksNeedingPrices;
+            $fetchMessage = 'missing prices';
             
-            // Use batch refresh to update all tickers at once
-            $batchResults = $priceService->batchRefreshPrices($validated['picks']);
-            
-            Log::info('Batch refresh completed', [
-                'fetched_count' => count($batchResults),
-                'tickers' => array_keys($batchResults)
+            Log::info('Fetching prices for tickers without cached prices', [
+                'user_id' => $user->id,
+                'stock_count' => count($picksNeedingPrices)
             ]);
         }
         
-        // Create new active picks with current prices
-        foreach ($validated['picks'] as $pick) {
-            // Get price data using appropriate method
-            if ($isRefresh) {
-                // For refresh, try to use batch results first, then fallback to normal fetch
-                $displayKey = $pick['display'] ?? $pick['symbol'];
-                if (isset($batchResults[$displayKey])) {
-                    $priceData = $batchResults[$displayKey];
-                    Log::info('Using batch result for ticker', [
-                        'display_key' => $displayKey,
-                        'price' => $priceData['price']
+        // Fetch prices if needed
+        if (!empty($tickersToRefresh)) {
+            $this->refreshPricesDirectly($tickersToRefresh);
+        }
+        
+        // Determine success message
+        if ($isRefresh) {
+            $message = 'Stock picks saved with real-time prices!';
+        } elseif (!empty($picksNeedingPrices)) {
+            $message = 'Stock picks saved and missing prices fetched!';
+        } else {
+            $message = 'Stock picks saved successfully!';
+        }
+        
+        return redirect()->back()->with('success', $message);
+    }
+    
+    /**
+     * Get currency for exchange
+     */
+    private function getCurrencyForExchange(string $exchange): string
+    {
+        return match ($exchange) {
+            'ASX' => 'AUD',
+            'NZX' => 'NZD',
+            'NASDAQ', 'NYSE' => 'USD',
+            default => 'USD',
+        };
+    }
+
+    /**
+     * Public method to refresh prices for current user's active picks
+     */
+    public function refreshPrices()
+    {
+        $user = Auth::user();
+        $activePicks = $user->stockPicks()->where('active', true)->get();
+        
+        if ($activePicks->isEmpty()) {
+            return response()->json(['message' => 'No active stock picks to refresh'], 400);
+        }
+        
+        $createdPicks = $activePicks->map(function ($pick) {
+            return [
+                'id' => $pick->id,
+                'ticker' => $pick->ticker,
+                'exchange' => $pick->exchange,
+            ];
+        })->toArray();
+        
+        $this->refreshPricesDirectly($createdPicks);
+        
+        return response()->json(['message' => 'Prices refreshed successfully']);
+    }
+
+    /**
+     * Refresh prices using TickerGetPrice command (synchronous)
+     */
+    private function refreshPricesDirectly(array $createdPicks): void
+    {
+        Log::info('Starting direct price refresh using TickerGetPrice command', [
+            'stock_count' => count($createdPicks)
+        ]);
+
+        // Build comma-separated ticker list with proper formatting
+        $tickerList = collect($createdPicks)->map(function ($pickData) {
+            return match ($pickData['exchange']) {
+                'ASX' => $pickData['ticker'] . '.AX',
+                'NZX' => str_contains($pickData['ticker'], '.NZ') ? $pickData['ticker'] : $pickData['ticker'] . '.NZ',
+                'NASDAQ', 'NYSE' => $pickData['ticker'],
+                default => $pickData['ticker'],
+            };
+        })->join(',');
+
+        Log::info('Formatted ticker list for API call', [
+            'original_picks' => $createdPicks,
+            'formatted_tickers' => $tickerList
+        ]);
+
+        Log::info('Calling TickerGetPrice command', [
+            'tickers' => $tickerList
+        ]);
+
+        // Call the TickerGetPrice command to update stock_prices table
+        $exitCode = Artisan::call('ticker:get-price', [
+            '--tickers' => $tickerList
+        ]);
+
+        // Get the console output from the command
+        $commandOutput = Artisan::output();
+        
+        // Check if Python execution failed due to web server context limitations
+        $pythonFailed = str_contains($commandOutput, '_overlapped') || 
+                       str_contains($commandOutput, 'WinError 10106') ||
+                       str_contains($commandOutput, 'ShareData result: FAILED');
+        
+        if ($pythonFailed) {
+            Log::warning('Python execution failed in web server context, using cached data', [
+                'tickers' => $tickerList
+            ]);
+        }
+
+        try {
+            Log::info('TickerGetPrice command executed', [
+                'exit_code' => $exitCode,
+                'command_output' => $commandOutput
+            ]);
+
+            // Check for Python execution issues even if exit code is 0
+            $hasPythonErrors = str_contains($commandOutput, '_overlapped') || 
+                              str_contains($commandOutput, 'WinError 10106') ||
+                              str_contains($commandOutput, 'not recognized') ||
+                              str_contains($commandOutput, 'ShareData result: FAILED');
+                              
+            if ($exitCode !== 0 || $hasPythonErrors) {
+                Log::warning('Python execution issues detected in web context', [
+                    'exit_code' => $exitCode,
+                    'has_python_errors' => $hasPythonErrors,
+                    'tickers' => $tickerList
+                ]);
+            }
+
+            if ($exitCode !== 0) {
+                Log::error('TickerGetPrice command failed', ['exit_code' => $exitCode]);
+                return;
+            }
+
+            Log::info('TickerGetPrice command completed, updating stock picks');
+
+            // Now update each stock pick with prices from stock_prices table
+            foreach ($createdPicks as $pickData) {
+                $formattedTicker = match ($pickData['exchange']) {
+                    'ASX' => $pickData['ticker'] . '.AX',
+                    'NZX' => str_contains($pickData['ticker'], '.NZ') ? $pickData['ticker'] : $pickData['ticker'] . '.NZ',
+                    'NASDAQ', 'NYSE' => $pickData['ticker'],
+                    default => $pickData['ticker'],
+                };
+
+                // Get the price from database
+                $latestPrice = DB::table('stock_prices')
+                    ->where('ticker', $formattedTicker)
+                    ->orderBy('created_at', 'desc')
+                    ->first();
+
+                if ($latestPrice && $latestPrice->close_price > 0) {
+                    $price = (float) $latestPrice->close_price;
+                    $currency = $this->getCurrencyForExchange($pickData['exchange']);
+                    
+                    // Determine if this is fresh data or cached based on when it was created
+                    $priceAge = now()->diffInHours(\Carbon\Carbon::parse($latestPrice->created_at));
+                    $isCached = $priceAge > 1; // Consider cached if older than 1 hour
+
+                    // Update the stock pick
+                    $updated = StockPick::where('id', $pickData['id'])
+                        ->update([
+                            'price' => $price,
+                            'currency' => $currency,
+                            'price_updated_at' => now(),
+                        ]);
+
+                    $logMessage = $isCached ? 
+                        'Updated stock pick with cached price from database' : 
+                        'Successfully updated stock pick with fresh price from database';
+                        
+                    Log::info($logMessage, [
+                        'stock_pick_id' => $pickData['id'],
+                        'ticker' => $formattedTicker,
+                        'price' => $price,
+                        'currency' => $currency,
+                        'price_age_hours' => round($priceAge, 1),
+                        'is_cached' => $isCached,
+                        'updated_rows' => $updated
                     ]);
                 } else {
-                    Log::warning('Batch result not found for ticker, using individual fetch', [
-                        'display_key' => $displayKey,
-                        'available_keys' => array_keys($batchResults)
+                    Log::warning('No price found in database after TickerGetPrice execution', [
+                        'ticker' => $formattedTicker,
+                        'stock_pick_id' => $pickData['id'],
+                        'available_prices' => DB::table('stock_prices')->where('ticker', 'like', '%' . $pickData['ticker'] . '%')->pluck('ticker')->toArray()
                     ]);
-                    // Fallback to individual fetch if batch didn't work
-                    $priceData = $priceService->fetchPrice($pick['symbol'], $pick['exchange']);
                 }
-            } else {
-                // Normal operation - check database first, then Python if needed
-                $priceData = $priceService->fetchPrice($pick['symbol'], $pick['exchange']);
             }
-            
-            StockPick::create([
-                'user_id' => $user->id,
-                'ticker' => $pick['symbol'],
-                'exchange' => $pick['exchange'],
-                'display_name' => $pick['display'],
-                'price' => $priceData['price'] ?? null,
-                'currency' => $priceData['currency'] ?? 'USD',
-                'price_updated_at' => $priceData['timestamp'] ?? now(),
-                'active' => true,
+
+        } catch (\Exception $e) {
+            Log::error('Error during price refresh', [
+                'error' => $e->getMessage(),
+                'tickers' => $tickerList
             ]);
         }
-        
-        $message = $isRefresh ? 'Prices refreshed successfully!' : 'Stock picks saved successfully!';
-        return redirect()->back()->with('success', $message);
+
+        Log::info('Direct price refresh completed', [
+            'stock_count' => count($createdPicks)
+        ]);
     }
 }
