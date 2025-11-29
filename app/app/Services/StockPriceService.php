@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Process;
 
 class StockPriceService
 {
@@ -79,33 +79,16 @@ class StockPriceService
                 'exchange' => $exchange
             ]);
             
-            // Connect to the ShareData database and get the latest price
-            $shareDataConfig = [
-                'driver' => 'mysql',
-                'host' => env('DB_HOST', 'localhost'),
-                'database' => env('DB_DATABASE', 'sharefarm'),
-                'username' => env('DB_USERNAME', 'root'),
-                'password' => env('DB_PASSWORD', ''),
-                'charset' => 'utf8mb4',
-                'collation' => 'utf8mb4_unicode_ci',
-                'port' => env('DB_PORT', 3306),
-            ];
-            
-            // Use a separate connection for ShareData
-            config(['database.connections.sharedata' => $shareDataConfig]);
-            
-            // First, check if the table exists and has data
-            $tableExists = DB::connection('sharedata')
-                ->select("SHOW TABLES LIKE 'stock_prices'");
+            // Check if the stock_prices table exists in the main database
+            $tableExists = DB::select("SHOW TABLES LIKE 'stock_prices'");
                 
             if (empty($tableExists)) {
-                Log::warning('stock_prices table does not exist in ShareData database');
+                Log::warning('stock_prices table does not exist in database');
                 return null;
             }
             
             // Check for any records with this ticker (case-insensitive)
-            $tickerExists = DB::connection('sharedata')
-                ->table('stock_prices')
+            $tickerExists = DB::table('stock_prices')
                 ->whereRaw('LOWER(ticker) = ?', [strtolower($dbTicker)])
                 ->exists();
                 
@@ -114,8 +97,7 @@ class StockPriceService
                 return null;
             }
             
-            $latestPrice = DB::connection('sharedata')
-                ->table('stock_prices')
+            $latestPrice = DB::table('stock_prices')
                 ->whereRaw('LOWER(ticker) = ?', [strtolower($dbTicker)])
                 ->orderBy('date', 'desc')
                 ->first();
@@ -158,87 +140,50 @@ class StockPriceService
     }
 
     /**
-     * Fetch price using the Python ShareData system
+     * Fetch price using TickerGetPrice command
      */
     public function fetchPriceFromPython(string $ticker, string $exchange): ?array
     {
         try {
-            $pythonPath = base_path('../ShareData');
             $formattedTicker = $this->formatTickerForDatabase($ticker, $exchange);
             
-            Log::info('Running Python script to fetch price', [
-                'ticker' => $formattedTicker,
-                'python_path' => $pythonPath,
+            Log::info('Fetching price via TickerGetPrice command', [
+                'ticker' => $ticker,
+                'formatted_ticker' => $formattedTicker,
+                'exchange' => $exchange,
             ]);
             
-            // Check if Python path exists
-            if (!is_dir($pythonPath)) {
-                Log::error('ShareData Python directory not found', ['path' => $pythonPath]);
+            // Use the TickerGetPrice command to fetch and update stock_prices table
+            $exitCode = Artisan::call('ticker:get-price', [
+                '--tickers' => $formattedTicker
+            ]);
+            
+            if ($exitCode !== 0) {
+                Log::error('TickerGetPrice command failed', [
+                    'ticker' => $formattedTicker,
+                    'exit_code' => $exitCode
+                ]);
                 return null;
             }
             
-            // Run the Python script to fetch the latest price for this ticker
-            // Try multiple Python commands in order of preference
-            $pythonCommands = $this->getPythonCommands();
-            $result = null;
-            
-            foreach ($pythonCommands as $pythonCmd) {
-                $result = Process::path($pythonPath)
-                    ->timeout(60) // 60 second timeout
-                    ->run([
-                        $pythonCmd, 'main.py', 'process', 'ticker', $formattedTicker, '--period', '1d'
-                    ]);
-                    
-                if ($result->successful()) {
-                    break;
-                }
-            }
-            
-            Log::info('Python script execution result', [
-                'ticker' => $formattedTicker,
-                'successful' => $result->successful(),
-                'exit_code' => $result->exitCode(),
-                'output' => $result->output(),
-                'error_output' => $result->errorOutput(),
+            Log::info('TickerGetPrice command completed, fetching from database', [
+                'ticker' => $formattedTicker
             ]);
             
-            if ($result->successful()) {
-                // After running the Python script, try to get the price from database again
-                sleep(2); // Give the Python script more time to update the database
-                $priceFromDb = $this->getLatestPriceFromDatabase($ticker, $exchange);
-                
-                if ($priceFromDb) {
-                    Log::info('Successfully got price after Python execution', [
-                        'ticker' => $formattedTicker,
-                        'price' => $priceFromDb['price']
-                    ]);
-                    return $priceFromDb;
-                } else {
-                    Log::warning('Python script ran successfully but no price found in database', [
-                        'ticker' => $formattedTicker
-                    ]);
-                }
-            } else {
-                Log::error('Python script failed to fetch price', [
-                    'ticker' => $formattedTicker,
-                    'exit_code' => $result->exitCode(),
-                    'output' => $result->output(),
-                    'error' => $result->errorOutput(),
-                ]);
-            }
+            // After command completes, get the price from database
+            return $this->getLatestPriceFromDatabase($ticker, $exchange);
             
         } catch (\Exception $e) {
-            Log::error('Failed to run Python price fetch', [
+            Log::error('Failed to fetch price via TickerGetPrice command', [
                 'ticker' => $ticker,
-                'formatted_ticker' => $formattedTicker ?? 'N/A',
-                'error' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
+                'error' => $e->getMessage()
             ]);
         }
         
         return null;
     }
+
+
 
     /**
      * Format ticker for database storage (add appropriate suffix)
@@ -302,87 +247,58 @@ class StockPriceService
     }
     
     /**
-     * Batch refresh prices for multiple tickers (for refresh button)
+     * Batch refresh prices for multiple tickers using TickerGetPrice command
      */
     public function batchRefreshPrices(array $tickers): array
     {
         $results = [];
-        $pythonPath = base_path('../ShareData');
         
-        Log::info('Starting batch refresh for tickers', ['count' => count($tickers)]);
+        Log::info('Starting batch refresh using TickerGetPrice command', ['count' => count($tickers)]);
         
-        // Check if Python path exists
-        if (!is_dir($pythonPath)) {
-            Log::error('ShareData Python directory not found', ['path' => $pythonPath]);
-            return $results;
-        }
-        
-        foreach ($tickers as $tickerData) {
+        // Build comma-separated ticker list with proper formatting
+        $tickerList = collect($tickers)->map(function ($tickerData) {
             $ticker = $tickerData['symbol'];
             $exchange = $tickerData['exchange'];
-            $formattedTicker = $this->formatTickerForDatabase($ticker, $exchange);
-            
-            Log::info('Batch refreshing ticker', [
-                'ticker' => $ticker,
-                'exchange' => $exchange,
-                'formatted' => $formattedTicker
+            return $this->formatTickerForDatabase($ticker, $exchange);
+        })->join(',');
+        
+        try {
+            // Call TickerGetPrice command to update stock_prices table
+            $exitCode = Artisan::call('ticker:get-price', [
+                '--tickers' => $tickerList
             ]);
             
-            // Try multiple Python commands
-            $pythonCommands = $this->getPythonCommands();
-            $success = false;
-            
-            foreach ($pythonCommands as $pythonCmd) {
-                try {
-                    $result = Process::path($pythonPath)
-                        ->timeout(30) // 30 second timeout per ticker
-                        ->run([
-                            $pythonCmd, 'main.py', 'process', 'ticker', $formattedTicker, '--period', '1d'
-                        ]);
-                        
-                    Log::info('Python execution attempt', [
-                        'ticker' => $formattedTicker,
-                        'command' => $pythonCmd,
-                        'successful' => $result->successful(),
-                        'exit_code' => $result->exitCode(),
-                        'output' => substr($result->output(), 0, 500), // Limit log size
-                        'error' => substr($result->errorOutput(), 0, 500)
-                    ]);
-                    
-                    if ($result->successful()) {
-                        $success = true;
-                        break;
-                    }
-                } catch (\Exception $e) {
-                    Log::warning('Python command failed', [
-                        'ticker' => $formattedTicker,
-                        'command' => $pythonCmd,
-                        'error' => $e->getMessage()
-                    ]);
-                }
+            if ($exitCode !== 0) {
+                Log::error('Batch TickerGetPrice command failed', ['exit_code' => $exitCode]);
+                return $results;
             }
             
-            if ($success) {
-                // Wait a moment for database to be updated
-                sleep(1);
+            // After command completes, fetch results from database
+            foreach ($tickers as $tickerData) {
+                $ticker = $tickerData['symbol'];
+                $exchange = $tickerData['exchange'];
+                $displayFormat = $tickerData['display'] ?? $this->formatTickerForDatabase($ticker, $exchange);
                 
-                // Try to get the updated price
                 $priceData = $this->getLatestPriceFromDatabase($ticker, $exchange);
-                if ($priceData) {
-                    // Use the original display format as key (includes .AX, .NZ suffixes)
-                    $displayFormat = $tickerData['display'] ?? $tickerData['symbol'];
+                
+                if ($priceData && $priceData['price'] !== null) {
                     $results[$displayFormat] = $priceData;
-                    Log::info('Successfully fetched price after Python execution', [
+                    
+                    Log::info('Successfully retrieved price from database', [
                         'ticker' => $ticker,
                         'display_format' => $displayFormat,
                         'price' => $priceData['price']
                     ]);
                 } else {
-                    Log::warning('Python ran successfully but no price data found', ['ticker' => $ticker]);
+                    Log::warning('No price found in database after refresh', ['ticker' => $ticker]);
                 }
-            } else {
-                Log::error('All Python commands failed for ticker', ['ticker' => $formattedTicker]);
             }
+            
+        } catch (\Exception $e) {
+            Log::error('Batch refresh failed', [
+                'error' => $e->getMessage(),
+                'tickers' => $tickerList
+            ]);
         }
         
         Log::info('Batch refresh completed', [
@@ -393,38 +309,7 @@ class StockPriceService
         return $results;
     }
 
-    /**
-     * Get available Python commands to try
-     */
-    private function getPythonCommands(): array
-    {
-        $commands = ['py', 'python', 'python3'];
-        
-        // Add common Windows Python installation paths
-        if (PHP_OS_FAMILY === 'Windows') {
-            $userName = getenv('USERNAME') ?: getenv('USER');
-            if ($userName) {
-                // Try common Python installation locations
-                $possiblePaths = [
-                    "C:\\Users\\{$userName}\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
-                    "C:\\Users\\{$userName}\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
-                    "C:\\Users\\{$userName}\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
-                    "C:\\Python313\\python.exe",
-                    "C:\\Python312\\python.exe",
-                    "C:\\Python311\\python.exe",
-                ];
-                
-                foreach ($possiblePaths as $path) {
-                    if (file_exists($path)) {
-                        array_unshift($commands, $path);
-                        break; // Use the first one found
-                    }
-                }
-            }
-        }
-        
-        return $commands;
-    }
+
 
     /**
      * Get currency based on exchange
@@ -453,6 +338,14 @@ class StockPriceService
         $symbol = $symbols[$currency] ?? $currency;
         
         return $symbol . number_format($price, 2);
+    }
+
+    /**
+     * Get cached price from database only (no Python calls)
+     */
+    public function getCachedPrice(string $ticker, string $exchange): ?array
+    {
+        return $this->getLatestPriceFromDatabase($ticker, $exchange);
     }
 
     /**
