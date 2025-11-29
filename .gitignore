@@ -170,3 +170,4 @@ bower_components
 config.py
 
 *.log
+vendor/
