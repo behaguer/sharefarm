@@ -377,7 +377,7 @@ async function refreshPositions() {
                             <!-- Performance Columns -->
                             <!-- 7 Days -->
                             <div class="text-right">
-                                <div v-if="pick.performance?.['7_days'] !== null && pick.performance['7_days'].percentage !== 0" 
+                                <div v-if="pick.performance?.['7_days'] && pick.performance['7_days'].percentage !== 0" 
                                      :class="[
                                        'inline-flex flex-col items-end px-2 py-1 rounded text-xs font-medium',
                                        pick.performance['7_days'].percentage > 0 
@@ -386,8 +386,8 @@ async function refreshPositions() {
                                            ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                                      ]">
-                                <span>{{ pick.performance['3_months'].percentage > 0 ? '+' : '' }}{{ pick.performance['3_months'].percentage }}%</span>
-                                    <span class="text-xs opacity-75">${{ pick.performance['3_months'].price.toFixed(2) }}</span>
+                                    <span>{{ pick.performance['7_days'].percentage > 0 ? '+' : '' }}{{ pick.performance['7_days'].percentage }}%</span>
+                                    <span class="text-xs opacity-75">${{ Number(pick.performance['7_days'].price || 0).toFixed(2) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
                                     No Data
@@ -396,7 +396,7 @@ async function refreshPositions() {
 
                             <!-- 14 Days -->
                             <div class="text-right">
-                                <div v-if="pick.performance?.['14_days'] !== null && pick.performance['14_days'].percentage !== 0" 
+                                <div v-if="pick.performance?.['14_days'] && pick.performance['14_days'].percentage !== 0" 
                                      :class="[
                                        'inline-flex flex-col items-end px-2 py-1 rounded text-xs font-medium',
                                        pick.performance['14_days'].percentage > 0 
@@ -406,7 +406,7 @@ async function refreshPositions() {
                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                                      ]">
                                     <span>{{ pick.performance['14_days'].percentage > 0 ? '+' : '' }}{{ pick.performance['14_days'].percentage }}%</span>
-                                    <span class="text-xs opacity-75">${{ pick.performance['14_days'].price.toFixed(2) }}</span>
+                                    <span class="text-xs opacity-75">${{ Number(pick.performance['14_days'].price || 0).toFixed(2) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
                                     No Data
@@ -415,7 +415,7 @@ async function refreshPositions() {
 
                             <!-- 1 Month -->
                             <div class="text-right">
-                                <div v-if="pick.performance?.['1_month'] !== null && pick.performance['1_month'].percentage !== 0" 
+                                <div v-if="pick.performance?.['1_month'] && pick.performance['1_month'].percentage !== 0" 
                                      :class="[
                                        'inline-flex flex-col items-end px-2 py-1 rounded text-xs font-medium',
                                        pick.performance['1_month'].percentage > 0 
@@ -425,7 +425,7 @@ async function refreshPositions() {
                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                                      ]">
                                     <span>{{ pick.performance['1_month'].percentage > 0 ? '+' : '' }}{{ pick.performance['1_month'].percentage }}%</span>
-                                    <span class="text-xs opacity-75">${{ pick.performance['1_month'].price.toFixed(2) }}</span>
+                                    <span class="text-xs opacity-75">${{ Number(pick.performance['1_month'].price || 0).toFixed(2) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
                                     No Data
@@ -434,7 +434,7 @@ async function refreshPositions() {
 
                             <!-- 3 Months -->
                             <div class="text-right">
-                                <div v-if="pick.performance?.['3_months'] !== null && pick.performance['3_months'].percentage !== 0" 
+                                <div v-if="pick.performance?.['3_months'] && pick.performance['3_months'].percentage !== 0" 
                                      :class="[
                                        'inline-flex flex-col items-end px-2 py-1 rounded text-xs font-medium',
                                        pick.performance['3_months'].percentage > 0 
@@ -444,7 +444,7 @@ async function refreshPositions() {
                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                                      ]">
                                     <span>{{ pick.performance['3_months'].percentage > 0 ? '+' : '' }}{{ pick.performance['3_months'].percentage }}%</span>
-                                    <span class="text-xs opacity-75">${{ pick.performance['3_months'].price.toFixed(2) }}</span>
+                                    <span class="text-xs opacity-75">${{ Number(pick.performance['3_months'].price || 0).toFixed(2) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
                                     No Data

@@ -19,10 +19,10 @@ class StockPrice extends Model
         'high_price',
         'low_price',
         'close_price',
+        'price',
         'volume',
         'dividends',
         'stock_splits',
-        'price',
         'currency',
     ];
     
@@ -32,10 +32,10 @@ class StockPrice extends Model
         'high_price' => 'decimal:4',
         'low_price' => 'decimal:4',
         'close_price' => 'decimal:4',
+        'price' => 'decimal:4',
         'volume' => 'integer',
         'dividends' => 'decimal:4',
         'stock_splits' => 'decimal:4',
-        'price' => 'decimal:4',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];

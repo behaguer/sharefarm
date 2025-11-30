@@ -24,11 +24,11 @@ class DashboardController extends Controller
             ->map(function ($position) {
                 // Get latest price for this ticker
                 $latestPrice = StockPrice::where('ticker', $position->ticker)
-                    ->orderBy('created_at', 'desc')
+                    ->orderBy('date', 'desc')
                     ->first();
                 
                 // Calculate current market value and unrealized P&L
-                $currentPrice = $latestPrice ? $latestPrice->price : $position->average_cost_per_share;
+                $currentPrice = $latestPrice ? $latestPrice->close_price : $position->average_cost_per_share;
                 $marketValue = $position->quantity * $currentPrice;
                 $unrealizedPnl = $marketValue - $position->total_cost_basis;
                 $unrealizedPnlPercentage = $position->total_cost_basis > 0 
@@ -58,13 +58,8 @@ class DashboardController extends Controller
                     'purchase_date' => $position->last_trade_date?->format('Y-m-d H:i:s'),
                     'buy_order_complete' => true, // All positions are from completed trades
                     
-                    // Empty performance data - positions don't track historical performance
-                    'performance' => [
-                        '7_days' => null,
-                        '14_days' => null,
-                        '1_month' => null,
-                        '3_months' => null,
-                    ]
+                    // Calculate performance data from historical prices
+                    'performance' => $this->calculatePerformance($position->ticker, $currentPrice)
                 ];
             });
 
@@ -104,6 +99,53 @@ class DashboardController extends Controller
             $rate = $exchangeRates[$position['cost_currency']] ?? 1.0;
             return $position['market_value'] * $rate;
         });
+    }
+
+    /**
+     * Calculate performance data for a ticker over different time periods
+     */
+    private function calculatePerformance($ticker, $currentPrice)
+    {
+        $periods = [
+            '7_days' => 7,
+            '14_days' => 14,
+            '1_month' => 30,
+            '3_months' => 90,
+        ];
+
+        $performance = [];
+
+        foreach ($periods as $periodKey => $days) {
+            // Get historical price for this period
+            $historicalPrice = StockPrice::where('ticker', $ticker)
+                ->where('date', '<=', now()->subDays($days))
+                ->orderBy('date', 'desc')
+                ->first();
+
+            if ($historicalPrice && $historicalPrice->close_price > 0) {
+                $oldPrice = (float) $historicalPrice->close_price;
+                $priceChange = $currentPrice - $oldPrice;
+                $percentageChange = ($priceChange / $oldPrice) * 100;
+
+                $performance[$periodKey] = [
+                    'price' => $oldPrice, // Show the historical price, not current
+                    'current_price' => $currentPrice,
+                    'historical_price' => $oldPrice,
+                    'change' => $priceChange,
+                    'percentage' => round($percentageChange, 2),
+                ];
+            } else {
+                $performance[$periodKey] = [
+                    'price' => $currentPrice, // Show current price when no historical data
+                    'current_price' => $currentPrice,
+                    'historical_price' => null,
+                    'change' => 0,
+                    'percentage' => 0,
+                ];
+            }
+        }
+
+        return $performance;
     }
 
     /**

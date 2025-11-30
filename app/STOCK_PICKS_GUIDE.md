@@ -45,6 +45,21 @@ The Stock Picks feature allows users to select up to 5 stock tickers from 10,000
 
 ## Technical Commands
 
+### Fetch Stock Prices for Portfolio:
+```bash
+# Fetch last 30 days for all tickers in positions table
+php artisan stocks:fetch-prices
+
+# Fetch last 7 days only
+php artisan stocks:fetch-prices --days=7
+
+# Fetch specific ticker for last 30 days
+php artisan stocks:fetch-prices --ticker=AAPL --days=30
+
+# Fetch Australian stock
+php artisan stocks:fetch-prices --ticker=CSL.AX --days=30
+```
+
 ### Debug Individual Tickers:
 ```bash
 # Test if ticker exists and fetch if needed
@@ -87,6 +102,38 @@ php artisan test:stock-price
 - **🔄 Persistent**: Once fetched, data stays available
 - **🛡️ Reliable**: Uses your existing ShareData infrastructure
 
+## Portfolio Price Management
+
+### Automated Price Fetching
+The new `stocks:fetch-prices` command automatically fetches historical price data for all stocks in your current positions:
+
+- **Auto-discovery**: Reads tickers from positions table
+- **Multi-source**: Uses Alpha Vantage (premium) + Yahoo Finance (free fallback)  
+- **Smart currency detection**: AUD (.AX), NZD (.NZ), USD (default)
+- **Historical data**: Fetch 1-365 days of OHLC price history
+- **Progress tracking**: Visual progress bar and error reporting
+- **Rate limiting**: Built-in delays to respect API limits
+
+### Data Sources Configuration
+**✅ Working Sources:**
+- **Yahoo Finance v8 API**: Free, reliable, no API key needed
+- **Alpha Vantage**: Premium option (add to `.env`):
+```env
+ALPHA_VANTAGE_API_KEY=your_api_key_here
+```
+
+The command automatically uses Yahoo Finance as the primary source with Alpha Vantage as an optional premium upgrade.
+
+### Scheduled Updates
+Recommended cron schedule for keeping prices current:
+```bash
+# Daily at 6 AM - fetch last 7 days for all positions
+0 6 * * * php artisan stocks:fetch-prices --days=7
+
+# Weekly on Sundays - fetch last 30 days for comprehensive update
+0 6 * * 0 php artisan stocks:fetch-prices --days=30
+```
+
 ## Notes
 
 - The system is working **exactly as designed**
@@ -94,3 +141,4 @@ php artisan test:stock-price
 - First fetch takes longer, all subsequent requests are instant
 - Your ShareData system successfully fetches and stores new price data
 - The interface clearly shows which prices are available vs need fetching
+- **NEW**: Portfolio stocks can now fetch comprehensive historical data for performance tracking

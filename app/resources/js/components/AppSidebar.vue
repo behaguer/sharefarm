@@ -11,10 +11,10 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard, stockPicks, distribution } from '@/routes';
+import { dashboard, stockPicks, distribution, leaderboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, Folder, LayoutGrid, TrendingUp, PieChart } from 'lucide-vue-next';
+import { BookOpen, Folder, LayoutGrid, TrendingUp, PieChart, Trophy } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
@@ -32,6 +32,11 @@ const mainNavItems: NavItem[] = [
         title: 'Distribution',
         href: distribution(),
         icon: PieChart,
+    },
+    {
+        title: 'Leaderboard',
+        href: leaderboard(),
+        icon: Trophy,
     },
 ];
 

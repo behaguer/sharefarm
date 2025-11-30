@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\ExchangeRateController;
+use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\RefreshStockPricesController;
 use App\Http\Controllers\StockPicksController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +24,10 @@ Route::get('stock-picks', [StockPicksController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('stock-picks');
 
+Route::get('leaderboard', [LeaderboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('leaderboard');
+
 Route::get('api/stock-picks', [StockPicksController::class, 'api'])
     ->middleware(['auth', 'verified'])
     ->name('api.stock-picks');
@@ -30,6 +35,10 @@ Route::get('api/stock-picks', [StockPicksController::class, 'api'])
 Route::get('api/dashboard', [DashboardController::class, 'getDashboardData'])
     ->middleware(['auth', 'verified'])
     ->name('api.dashboard');
+
+Route::get('api/leaderboard', [LeaderboardController::class, 'getLeaderboardData'])
+    ->middleware(['auth', 'verified'])
+    ->name('api.leaderboard');
 
 Route::post('api/clear-portfolio-data', [DashboardController::class, 'clearPortfolioData'])
     ->middleware(['auth', 'verified'])
