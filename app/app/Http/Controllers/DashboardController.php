@@ -149,6 +149,38 @@ class DashboardController extends Controller
     }
 
     /**
+     * Get chart data for a specific stock ticker
+     */
+    public function getStockChartData(Request $request, $ticker)
+    {
+        $days = $request->get('days', 7);
+        
+        // Get stock price data for the last X days
+        $chartData = StockPrice::where('ticker', $ticker)
+            ->where('date', '>=', now()->subDays($days))
+            ->orderBy('date', 'asc')
+            ->select('date', 'open_price', 'close_price', 'high_price', 'low_price', 'volume')
+            ->get()
+            ->map(function ($price) {
+                return [
+                    'date' => $price->date->format('M j'),
+                    'open_price' => $price->open_price,
+                    'close_price' => $price->close_price,
+                    'high_price' => $price->high_price,
+                    'low_price' => $price->low_price,
+                    'volume' => $price->volume,
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'data' => $chartData,
+            'ticker' => $ticker,
+            'days' => $days
+        ]);
+    }
+
+    /**
      * Clear all portfolio data (positions and trades) for the authenticated user
      */
     public function clearPortfolioData(Request $request)

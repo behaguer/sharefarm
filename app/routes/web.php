@@ -36,6 +36,10 @@ Route::get('api/dashboard', [DashboardController::class, 'getDashboardData'])
     ->middleware(['auth', 'verified'])
     ->name('api.dashboard');
 
+Route::get('api/stock-chart-data/{ticker}', [DashboardController::class, 'getStockChartData'])
+    ->middleware(['auth', 'verified'])
+    ->name('api.stock-chart-data');
+
 Route::get('api/leaderboard', [LeaderboardController::class, 'getLeaderboardData'])
     ->middleware(['auth', 'verified'])
     ->name('api.leaderboard');

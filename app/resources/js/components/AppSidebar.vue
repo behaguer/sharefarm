@@ -17,12 +17,30 @@ import { Link } from '@inertiajs/vue3';
 import { BookOpen, Folder, LayoutGrid, TrendingUp, PieChart, Trophy } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
-const mainNavItems: NavItem[] = [
+const platformItems: NavItem[] = [
+    {
+        title: 'Leaderboard',
+        href: leaderboard(),
+        icon: Trophy,
+    },
     {
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
     },
+    // {
+    //     title: 'Research',
+    //     href: dashboard(),
+    //     icon: LayoutGrid,
+    // },
+    // {
+    //     title: 'Ai Comparison',
+    //     href: dashboard(),
+    //     icon: LayoutGrid,
+    // }
+];
+
+const setupItems: NavItem[] = [
     {
         title: 'Stock Picks',
         href: stockPicks(),
@@ -33,19 +51,14 @@ const mainNavItems: NavItem[] = [
         href: distribution(),
         icon: PieChart,
     },
-    {
-        title: 'Leaderboard',
-        href: leaderboard(),
-        icon: Trophy,
-    },
 ];
 
 const footerNavItems: NavItem[] = [
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
-    },
+    // {
+    //     title: 'Documentation',
+    //     href: 'https://laravel.com/docs/starter-kits#vue',
+    //     icon: BookOpen,
+    // },
 ];
 </script>
 
@@ -64,7 +77,7 @@ const footerNavItems: NavItem[] = [
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain :platformItems="platformItems" :setupItems="setupItems"/>
         </SidebarContent>
 
         <SidebarFooter>
