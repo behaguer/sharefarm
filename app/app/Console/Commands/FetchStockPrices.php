@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Position;
+use App\Models\StockPick;
 use App\Models\StockPrice;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -14,14 +15,14 @@ class FetchStockPrices extends Command
      *
      * @var string
      */
-    protected $signature = 'stocks:fetch-prices {--days=30 : Number of days to fetch historical data for} {--ticker= : Specific ticker to fetch (optional)}';
+    protected $signature = 'stocks:fetch-prices {--days=30 : Number of days to fetch historical data for} {--ticker= : Specific ticker to fetch (optional)} {--today : Fetch today\'s closing prices for all stock_picks tickers}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Fetch stock price data for the last X days for all tickers in positions table';
+    protected $description = 'Fetch stock price data for the last X days for all tickers in positions table, or today\'s prices for stock_picks with --today';
 
     /**
      * Execute the console command.
@@ -30,6 +31,11 @@ class FetchStockPrices extends Command
     {
         $days = $this->option('days');
         $specificTicker = $this->option('ticker');
+        $today = $this->option('today');
+        
+        if ($today) {
+            return $this->handleTodayPrices();
+        }
         
         $this->info("Fetching stock prices for the last {$days} days...");
 
@@ -87,12 +93,69 @@ class FetchStockPrices extends Command
     }
 
     /**
+     * Handle fetching today's closing prices for all stock_picks tickers
+     */
+    private function handleTodayPrices()
+    {
+        $this->info("Fetching today's closing prices for all stock_picks tickers...");
+
+        // Get unique tickers from stock_picks table
+        $tickers = StockPick::select('ticker')->distinct()->pluck('ticker')->toArray();
+
+        if (empty($tickers)) {
+            $this->warn('No tickers found in stock_picks table');
+            return Command::FAILURE;
+        }
+
+        $this->info('Found stock_picks tickers: ' . implode(', ', $tickers));
+        
+        $bar = $this->output->createProgressBar(count($tickers));
+        $bar->start();
+
+        $successCount = 0;
+        $errorCount = 0;
+
+        foreach ($tickers as $ticker) {
+            $this->newLine();
+            $this->info("Fetching today's price for {$ticker}:");
+            
+            try {
+                $this->fetchTodayPrice($ticker);
+                $this->line("  → ✅ Success");
+                $successCount++;
+            } catch (\Exception $e) {
+                $this->error("  → ❌ Failed: " . $e->getMessage());
+                $errorCount++;
+            }
+            
+            $bar->advance();
+            
+            // Add small delay to avoid rate limiting
+            usleep(200000); // 200ms delay
+        }
+
+        $bar->finish();
+        
+        $this->newLine();
+        $this->info("Today's prices fetch completed!");
+        $this->info("Success: {$successCount} tickers");
+        if ($errorCount > 0) {
+            $this->warn("Errors: {$errorCount} tickers");
+        }
+
+        return Command::SUCCESS;
+    }
+
+    /**
      * Fetch price data for a specific ticker
      */
     private function fetchTickerData($ticker, $days)
     {
+        // Try to get the stock pick to determine the exchange (for positions, this may not exist)
+        $stockPick = StockPick::where('ticker', $ticker)->first();
+        
         // Determine the exchange and format ticker appropriately
-        $apiTicker = $this->formatTickerForAPI($ticker);
+        $apiTicker = $this->formatTickerForAPI($ticker, $stockPick);
         
         // Calculate date range
         $endDate = now();
@@ -115,13 +178,72 @@ class FetchStockPrices extends Command
     }
 
     /**
+     * Fetch today's closing price for a specific ticker
+     */
+    private function fetchTodayPrice($ticker)
+    {
+        // Get the stock pick to determine the exchange
+        $stockPick = StockPick::where('ticker', $ticker)->first();
+        
+        // Determine the exchange and format ticker appropriately
+        $apiTicker = $this->formatTickerForAPI($ticker, $stockPick);
+        
+        // For today's price, we only need the latest available data
+        $todayDate = now()->format('Y-m-d');
+        $yesterdayDate = now()->subDay()->format('Y-m-d');
+        
+        // Try to fetch from Yahoo Finance API (most reliable for current prices)
+        $response = $this->fetchTodayFromYahooFinance($apiTicker);
+        
+        if (!$response) {
+            // Fallback to Alpha Vantage for current price
+            $response = $this->fetchTodayFromAlphaVantage($apiTicker);
+        }
+        
+        if ($response && isset($response['price']) && $response['price'] > 0) {
+            // Store today's price data
+            $currency = $response['currency'] ?? $this->determineCurrency($ticker, $stockPick);
+            
+            StockPrice::updateOrCreate(
+                [
+                    'ticker' => $ticker,
+                    'date' => $todayDate
+                ],
+                [
+                    'price' => $response['price'],
+                    'close_price' => $response['price'],
+                    'open_price' => $response['open_price'] ?? $response['price'],
+                    'high_price' => $response['high_price'] ?? $response['price'],
+                    'low_price' => $response['low_price'] ?? $response['price'],
+                    'volume' => $response['volume'] ?? 0,
+                    'currency' => $currency,
+                ]
+            );
+            
+            $this->line("  → Price: {$response['price']} {$currency}");
+        } else {
+            throw new \Exception("No current price data available");
+        }
+    }
+
+    /**
      * Format ticker for API calls
      */
-    private function formatTickerForAPI($ticker)
+    private function formatTickerForAPI($ticker, $stockPick = null)
     {
-        // Handle Australian stocks (ASX)
+        // If we have stock pick info, use the exchange to determine format
+        if ($stockPick && $stockPick->exchange === 'ASX') {
+            return $ticker . '.AX'; // Australian stocks need .AX suffix for Yahoo Finance
+        }
+        
+        // Handle Australian stocks (already formatted)
         if (str_ends_with($ticker, '.AX')) {
             return $ticker; // Yahoo Finance format
+        }
+        
+        // Handle New Zealand stocks
+        if (str_ends_with($ticker, '.NZ')) {
+            return $ticker;
         }
         
         // Handle other exchanges as needed
@@ -326,6 +448,114 @@ class FetchStockPrices extends Command
     }
 
     /**
+     * Fetch today's price from Yahoo Finance
+     */
+    private function fetchTodayFromYahooFinance($ticker)
+    {
+        try {
+            $this->line("  → Yahoo Finance Current Price: Fetching...");
+            
+            // Use Yahoo Finance quote API for current price
+            $url = "https://query1.finance.yahoo.com/v8/finance/chart/{$ticker}";
+            
+            $response = Http::timeout(30)
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                ])
+                ->get($url, [
+                    'range' => '1d',
+                    'interval' => '1d'
+                ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                
+                if (isset($data['chart']['result'][0]['meta'])) {
+                    $meta = $data['chart']['result'][0]['meta'];
+                    
+                    // Get current price from meta data
+                    $currentPrice = $meta['regularMarketPrice'] ?? null;
+                    
+                    if ($currentPrice && $currentPrice > 0) {
+                        $currency = $this->determineCurrency($ticker);
+                        
+                        $this->line("  → Yahoo Finance Current Price: Success");
+                        
+                        return [
+                            'price' => (float) $currentPrice,
+                            'open_price' => (float) ($meta['regularMarketOpen'] ?? $currentPrice),
+                            'high_price' => (float) ($meta['regularMarketDayHigh'] ?? $currentPrice),
+                            'low_price' => (float) ($meta['regularMarketDayLow'] ?? $currentPrice),
+                            'volume' => (int) ($meta['regularMarketVolume'] ?? 0),
+                            'currency' => $currency
+                        ];
+                    }
+                }
+                
+                $this->line("  → Yahoo Finance Current Price: No valid data in response");
+            } else {
+                $this->line("  → Yahoo Finance Current Price: HTTP {$response->status()}");
+            }
+        } catch (\Exception $e) {
+            $this->line("  → Yahoo Finance Current Price: Error - " . $e->getMessage());
+        }
+        
+        return null;
+    }
+
+    /**
+     * Fetch today's price from Alpha Vantage
+     */
+    private function fetchTodayFromAlphaVantage($ticker)
+    {
+        $apiKey = config('services.alpha_vantage.key');
+        
+        if (!$apiKey) {
+            $this->line("  → Alpha Vantage Current: Skipped (no API key)");
+            return null;
+        }
+
+        try {
+            $this->line("  → Alpha Vantage Current: Fetching...");
+            
+            // Use Global Quote endpoint for current price
+            $response = Http::timeout(30)->get('https://www.alphavantage.co/query', [
+                'function' => 'GLOBAL_QUOTE',
+                'symbol' => $ticker,
+                'apikey' => $apiKey
+            ]);
+
+            $data = $response->json();
+            
+            if (isset($data['Global Quote']['05. price'])) {
+                $quote = $data['Global Quote'];
+                $currentPrice = (float) $quote['05. price'];
+                
+                if ($currentPrice > 0) {
+                    $currency = 'USD'; // Alpha Vantage typically returns USD
+                    
+                    $this->line("  → Alpha Vantage Current: Success");
+                    
+                    return [
+                        'price' => $currentPrice,
+                        'open_price' => (float) ($quote['02. open'] ?? $currentPrice),
+                        'high_price' => (float) ($quote['03. high'] ?? $currentPrice),
+                        'low_price' => (float) ($quote['04. low'] ?? $currentPrice),
+                        'volume' => (int) ($quote['06. volume'] ?? 0),
+                        'currency' => $currency
+                    ];
+                }
+            } else {
+                $this->line("  → Alpha Vantage Current: Failed - " . ($data['Error Message'] ?? 'No data returned'));
+            }
+        } catch (\Exception $e) {
+            $this->line("  → Alpha Vantage Current: Error - " . $e->getMessage());
+        }
+        
+        return null;
+    }
+
+    /**
      * Parse CSV data from Yahoo Finance
      */
     private function parseCsvData($csvData)
@@ -356,10 +586,24 @@ class FetchStockPrices extends Command
     }
 
     /**
-     * Determine currency based on ticker
+     * Determine currency based on ticker and exchange
      */
-    private function determineCurrency($ticker)
+    private function determineCurrency($ticker, $stockPick = null)
     {
+        // Use stock pick exchange info if available
+        if ($stockPick) {
+            switch ($stockPick->exchange) {
+                case 'ASX':
+                    return 'AUD';
+                case 'NZX':
+                    return 'NZD';
+                case 'NASDAQ':
+                case 'NYSE':
+                    return 'USD';
+            }
+        }
+        
+        // Fallback to ticker suffix detection
         if (str_ends_with($ticker, '.AX')) {
             return 'AUD'; // Australian stocks
         }

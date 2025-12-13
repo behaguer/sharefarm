@@ -58,6 +58,9 @@ php artisan stocks:fetch-prices --ticker=AAPL --days=30
 
 # Fetch Australian stock
 php artisan stocks:fetch-prices --ticker=CSL.AX --days=30
+
+# Fetch Todays Closing prices
+php artisan stocks:fetch-prices --today
 ```
 
 ### Debug Individual Tickers:

@@ -10,13 +10,27 @@ use Illuminate\Http\Request;
 class DashboardController extends Controller
 {
     /**
+     * Show the dashboard page and update positions
+     */
+    public function index(Request $request)
+    {
+        // Update positions when dashboard is accessed
+        $this->updatePositions();
+        
+        return \Inertia\Inertia::render('Dashboard');
+    }
+
+    /**
      * Get dashboard data with positions and current prices
      */
     public function getDashboardData(Request $request)
     {
         $user = auth()->user();
         
-        // Get active positions with latest price data
+        // Update positions with current prices first
+        $this->updatePositions();
+        
+        // Get active positions with latest price data and update them
         $positions = Position::where('user_id', $user->id)
             ->where('quantity', '>', 0)
             ->orderBy('last_trade_date', 'desc')
@@ -34,7 +48,7 @@ class DashboardController extends Controller
                 $unrealizedPnlPercentage = $position->total_cost_basis > 0 
                     ? ($unrealizedPnl / $position->total_cost_basis) * 100 
                     : 0;
-                
+
                 return [
                     'id' => $position->id,
                     'ticker' => $position->ticker,
@@ -50,6 +64,7 @@ class DashboardController extends Controller
                     'unrealized_pnl_percentage' => (float) $unrealizedPnlPercentage,
                     'first_trade_date' => $position->first_trade_date?->format('Y-m-d H:i:s'),
                     'last_trade_date' => $position->last_trade_date?->format('Y-m-d H:i:s'),
+                    'last_price_update' => $position->last_price_update?->format('Y-m-d H:i:s'),
                     'price_updated_at' => $latestPrice?->created_at?->format('Y-m-d H:i:s'),
                     
                     // Legacy fields for compatibility with existing Dashboard component
@@ -218,6 +233,43 @@ class DashboardController extends Controller
                 'message' => 'Failed to clear portfolio data',
                 'error' => $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Update all user positions with current stock prices and P&L calculations
+     */
+    private function updatePositions()
+    {
+        $user = auth()->user();
+        
+        // Get all active positions for this user
+        $positions = Position::where('user_id', $user->id)
+            ->where('quantity', '>', 0)
+            ->get();
+        
+        foreach ($positions as $position) {
+            // Get latest price for this ticker
+            $latestPrice = StockPrice::where('ticker', $position->ticker)
+                ->orderBy('date', 'desc')
+                ->first();
+            
+            if ($latestPrice) {
+                // Calculate current market value and unrealized P&L
+                $currentPrice = (float) $latestPrice->close_price;
+                $marketValue = $position->quantity * $currentPrice;
+                $unrealizedPnl = $marketValue - $position->total_cost_basis;
+                $unrealizedPnlPercentage = $position->total_cost_basis > 0 
+                    ? ($unrealizedPnl / $position->total_cost_basis) * 100 
+                    : 0;
+
+                // Update the position with current values
+                $position->update([
+                    'unrealized_pnl' => $unrealizedPnl,
+                    'unrealized_pnl_percentage' => $unrealizedPnlPercentage,
+                    'last_price_update' => now(),
+                ]);
+            }
         }
     }
 }
