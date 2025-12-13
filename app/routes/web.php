@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BuyOrdersController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\ExchangeRateController;
@@ -27,6 +28,10 @@ Route::get('stock-picks', [StockPicksController::class, 'index'])
 Route::get('leaderboard', [LeaderboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('leaderboard');
+
+Route::get('buy-orders', [BuyOrdersController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('buy-orders');
 
 Route::get('api/stock-picks', [StockPicksController::class, 'api'])
     ->middleware(['auth', 'verified'])
