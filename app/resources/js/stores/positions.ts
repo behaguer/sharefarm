@@ -1,6 +1,21 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
+export interface PerformancePeriod {
+  price: number
+  current_price: number
+  historical_price: number | null
+  change: number
+  percentage: number
+}
+
+export interface Performance {
+  '7_days': PerformancePeriod
+  '14_days': PerformancePeriod
+  '1_month': PerformancePeriod
+  '3_months': PerformancePeriod
+}
+
 export interface Position {
   id: number
   user_id: number
@@ -8,17 +23,21 @@ export interface Position {
   name: string | null
   quantity: number
   average_cost_per_share: number | null
+  current_price?: number
   cost_currency: string
   total_cost_basis: number
   total_cost_basis_usd: number
+  market_value?: number
   unrealized_pnl: number
   unrealized_pnl_percentage: number
   first_trade_date: string | null
   last_trade_date: string | null
   last_price_update: string | null
+  purchase_date?: string | null
   metadata: any
   created_at: string
   updated_at: string
+  performance?: Performance
 }
 
 export const usePositionsStore = defineStore('positions', () => {

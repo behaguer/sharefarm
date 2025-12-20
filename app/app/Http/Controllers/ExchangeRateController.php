@@ -2,91 +2,216 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ExchangeRate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
 
 class ExchangeRateController extends Controller
 {
     /**
-     * Get current exchange rates
+     * Get current exchange rates from database, fetch from API if missing
      */
     public function index()
     {
         try {
-            // Cache exchange rates for 1 hour to avoid hitting API limits
-            $rates = Cache::remember('exchange_rates', 3600, function () {
-                return $this->fetchExchangeRates();
-            });
-
-            return response()->json([
-                'success' => true,
-                'data' => $rates,
-                'updated_at' => now()->toISOString()
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Exchange rate fetch error: ' . $e->getMessage());
+            $currencies = ['AUD', 'NZD'];
+            $date = Carbon::today();
             
-            // Fallback to hardcoded rates if API fails
-            return response()->json([
-                'success' => false,
-                'data' => $this->getFallbackRates(),
-                'error' => 'Using fallback rates - API unavailable',
-                'updated_at' => now()->toISOString()
-            ]);
-        }
-    }
-
-    /**
-     * Fetch exchange rates from external API
-     */
-    private function fetchExchangeRates()
-    {
-        // Using exchangerate-api.com (free tier: 1500 requests/month)
-        // Alternative: fixer.io, currencyapi.com, or exchangeratesapi.io
-        $response = Http::timeout(10)->get('https://api.exchangerate-api.com/v4/latest/USD');
-        
-        if (!$response->successful()) {
-            throw new \Exception('Exchange rate API request failed');
-        }
-
-        $data = $response->json();
-        
-        if (!isset($data['rates'])) {
-            throw new \Exception('Invalid exchange rate API response');
-        }
-
-        return [
-            'USD' => [
+            $rates = [];
+            $missingCurrencies = [];
+            
+            // Add USD as base currency
+            $rates['USD'] = [
                 'code' => 'USD',
                 'rate' => 1.0,
                 'symbol' => '$',
                 'flag' => '🇺🇸',
                 'name' => 'US Dollar',
                 'is_base' => true
-            ],
-            'AUD' => [
-                'code' => 'AUD',
-                'rate' => $data['rates']['AUD'] ?? 1.55,
-                'symbol' => 'A$',
-                'flag' => '🇦🇺',
-                'name' => 'Australian Dollar',
-                'is_base' => false
-            ],
-            'NZD' => [
-                'code' => 'NZD',
-                'rate' => $data['rates']['NZD'] ?? 1.75,
-                'symbol' => 'NZ$',
-                'flag' => '🇳🇿',
-                'name' => 'New Zealand Dollar',
-                'is_base' => false
-            ]
-        ];
+            ];
+            
+            // Check database for each currency
+            foreach ($currencies as $currency) {
+                $exchangeRate = ExchangeRate::forCurrency($currency)
+                    ->latest()
+                    ->first();
+                
+                if ($exchangeRate) {
+                    $rates[$currency] = [
+                        'code' => $currency,
+                        'rate' => $exchangeRate->inverse_rate, // Display rate (1 USD = X foreign)
+                        'rate_to_usd' => $exchangeRate->rate, // Conversion rate (1 foreign = X USD)
+                        'symbol' => $this->getCurrencySymbol($currency),
+                        'flag' => $this->getCurrencyFlag($currency),
+                        'name' => $this->getCurrencyName($currency),
+                        'is_base' => false,
+                        'source' => $exchangeRate->source,
+                        'updated_at' => $exchangeRate->updated_at->toISOString()
+                    ];
+                } else {
+                    $missingCurrencies[] = $currency;
+                }
+            }
+            
+            // Fetch missing currencies from API
+            if (!empty($missingCurrencies)) {
+                $fetchedRates = $this->fetchMissingRates($missingCurrencies, $date);
+                $rates = array_merge($rates, $fetchedRates);
+            }
+            
+            return response()->json([
+                'success' => true,
+                'data' => $rates,
+                'updated_at' => now()->toISOString()
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Exchange rate fetch error: ' . $e->getMessage());
+            
+            // Fallback to hardcoded rates if everything fails
+            return response()->json([
+                'success' => false,
+                'data' => $this->getFallbackRates(),
+                'error' => 'Using fallback rates - API and database unavailable',
+                'updated_at' => now()->toISOString()
+            ]);
+        }
     }
-
+    
     /**
-     * Fallback rates if API is unavailable
+     * Get conversion rates between currencies
+     */
+    public function getConversionRates(Request $request)
+    {
+        $from = strtoupper($request->get('from', 'USD'));
+        $to = strtoupper($request->get('to', 'USD'));
+        
+        if ($from === $to) {
+            return response()->json([
+                'success' => true,
+                'rate' => 1.0,
+                'from' => $from,
+                'to' => $to
+            ]);
+        }
+        
+        $rate = $this->getConversionRate($from, $to);
+        
+        return response()->json([
+            'success' => true,
+            'rate' => $rate,
+            'from' => $from,
+            'to' => $to
+        ]);
+    }
+    
+    /**
+     * Calculate conversion rate between two currencies
+     */
+    private function getConversionRate($from, $to)
+    {
+        // Direct USD conversions
+        if ($from === 'USD') {
+            $rate = ExchangeRate::getLatestRate($to);
+            return 1 / $rate; // Convert from USD to foreign currency
+        }
+        
+        if ($to === 'USD') {
+            return ExchangeRate::getLatestRate($from); // Convert from foreign currency to USD
+        }
+        
+        // Cross-currency conversion through USD
+        $fromToUsd = ExchangeRate::getLatestRate($from);
+        $toFromUsd = ExchangeRate::getLatestRate($to);
+        
+        return $fromToUsd / $toFromUsd;
+    }
+    
+    /**
+     * Fetch missing rates from external API and store in database
+     */
+    private function fetchMissingRates($currencies, $date)
+    {
+        $rates = [];
+        
+        foreach ($currencies as $currency) {
+            try {
+                Log::info("Auto-fetching exchange rate for {$currency}");
+                
+                $response = Http::timeout(10)->get('https://api.exchangerate-api.com/v4/latest/USD');
+                
+                if ($response->successful()) {
+                    $data = $response->json();
+                    
+                    if (isset($data['rates'][$currency])) {
+                        $usdToForeign = $data['rates'][$currency];
+                        $foreignToUsd = 1 / $usdToForeign;
+                        
+                        // Store in database
+                        ExchangeRate::updateOrCreate(
+                            [
+                                'currency' => $currency,
+                                'date' => $date->toDateString()
+                            ],
+                            [
+                                'rate' => $foreignToUsd,
+                                'inverse_rate' => $usdToForeign,
+                                'source' => 'api_auto',
+                                'metadata' => [
+                                    'fetched_at' => now()->toISOString(),
+                                    'api_source' => 'exchangerate-api.com',
+                                    'auto_fetch' => true
+                                ]
+                            ]
+                        );
+                        
+                        $rates[$currency] = [
+                            'code' => $currency,
+                            'rate' => $usdToForeign,
+                            'rate_to_usd' => $foreignToUsd,
+                            'symbol' => $this->getCurrencySymbol($currency),
+                            'flag' => $this->getCurrencyFlag($currency),
+                            'name' => $this->getCurrencyName($currency),
+                            'is_base' => false,
+                            'source' => 'api_auto',
+                            'updated_at' => now()->toISOString()
+                        ];
+                        
+                        Log::info("Successfully fetched and stored rate for {$currency}: {$foreignToUsd}");
+                    }
+                }
+            } catch (\Exception $e) {
+                Log::warning("Failed to auto-fetch rate for {$currency}: " . $e->getMessage());
+                
+                // Use fallback rate
+                $fallbackRates = [
+                    'AUD' => 1.55,
+                    'NZD' => 1.75,
+                ];
+                
+                $fallbackRate = $fallbackRates[$currency] ?? 1.0;
+                
+                $rates[$currency] = [
+                    'code' => $currency,
+                    'rate' => $fallbackRate,
+                    'rate_to_usd' => 1 / $fallbackRate,
+                    'symbol' => $this->getCurrencySymbol($currency),
+                    'flag' => $this->getCurrencyFlag($currency),
+                    'name' => $this->getCurrencyName($currency),
+                    'is_base' => false,
+                    'source' => 'fallback'
+                ];
+            }
+        }
+        
+        return $rates;
+    }
+    
+    /**
+     * Get fallback rates when everything fails
      */
     private function getFallbackRates()
     {
@@ -105,7 +230,8 @@ class ExchangeRateController extends Controller
                 'symbol' => 'A$',
                 'flag' => '🇦🇺',
                 'name' => 'Australian Dollar',
-                'is_base' => false
+                'is_base' => false,
+                'source' => 'fallback'
             ],
             'NZD' => [
                 'code' => 'NZD',
@@ -113,55 +239,48 @@ class ExchangeRateController extends Controller
                 'symbol' => 'NZ$',
                 'flag' => '🇳🇿',
                 'name' => 'New Zealand Dollar',
-                'is_base' => false
+                'is_base' => false,
+                'source' => 'fallback'
             ]
         ];
     }
-
-    /**
-     * Get exchange rates for conversion (inverse rates for USD conversion)
-     */
-    public function getConversionRates()
+    
+    private function getCurrencySymbol($currency)
     {
-        try {
-            $rates = Cache::remember('exchange_rates', 3600, function () {
-                return $this->fetchExchangeRates();
-            });
-
-            // Return conversion rates (for converting TO USD)
-            $conversionRates = [
-                'USD' => 1.0,
-                'AUD' => 1 / $rates['AUD']['rate'],
-                'NZD' => 1 / $rates['NZD']['rate']
-            ];
-
-            Log::info('Returning conversion rates', [
-                'rates' => $rates,
-                'conversion_rates' => $conversionRates
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'data' => $conversionRates,
-                'updated_at' => now()->toISOString()
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Conversion rates fetch error: ' . $e->getMessage());
-            
-            $fallbackRates = [
-                'USD' => 1.0,
-                'AUD' => 1 / 1.55, // 1 AUD = ~0.645 USD
-                'NZD' => 1 / 1.75  // 1 NZD = ~0.571 USD
-            ];
-
-            Log::info('Using fallback conversion rates', ['rates' => $fallbackRates]);
-            
-            return response()->json([
-                'success' => false,
-                'data' => $fallbackRates,
-                'error' => 'Using fallback rates - API unavailable',
-                'updated_at' => now()->toISOString()
-            ]);
-        }
+        $symbols = [
+            'USD' => '$',
+            'AUD' => 'A$',
+            'NZD' => 'NZ$',
+            'EUR' => '€',
+            'GBP' => '£',
+        ];
+        
+        return $symbols[$currency] ?? $currency;
+    }
+    
+    private function getCurrencyFlag($currency)
+    {
+        $flags = [
+            'USD' => '🇺🇸',
+            'AUD' => '🇦🇺',
+            'NZD' => '🇳🇿',
+            'EUR' => '🇪🇺',
+            'GBP' => '🇬🇧',
+        ];
+        
+        return $flags[$currency] ?? '🌍';
+    }
+    
+    private function getCurrencyName($currency)
+    {
+        $names = [
+            'USD' => 'US Dollar',
+            'AUD' => 'Australian Dollar',
+            'NZD' => 'New Zealand Dollar',
+            'EUR' => 'Euro',
+            'GBP' => 'British Pound',
+        ];
+        
+        return $names[$currency] ?? $currency;
     }
 }

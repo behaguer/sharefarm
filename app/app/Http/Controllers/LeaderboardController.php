@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Position;
 use App\Models\StockPrice;
+use App\Models\ExchangeRate;
+use App\Models\Trade;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 
 class LeaderboardController extends Controller
@@ -64,11 +67,26 @@ class LeaderboardController extends Controller
                 ];
             }
 
+            // Calculate remaining cash for this user
+            $startingFunds = Setting::getValue('portfolio', 'starting_funds', 50000);
+            $totalCashSpent = Trade::where('user_id', $user->id)
+                ->where('side', 'buy')
+                ->sum('total_cost_usd');
+            $totalCashReceived = Trade::where('user_id', $user->id)
+                ->where('side', 'sell')
+                ->sum('total_cost_usd');
+            $remainingCash = $startingFunds - $totalCashSpent + $totalCashReceived;
+
+            // Add remaining cash to portfolio value
+            $totalPortfolioValue = $portfolioValue + $remainingCash;
+
             $leaderboard[] = [
                 'user_id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'portfolio_value_usd' => $portfolioValue,
+                'portfolio_value_usd' => $totalPortfolioValue,
+                'stock_value_usd' => $portfolioValue,
+                'remaining_cash_usd' => $remainingCash,
                 'total_shares' => $totalShares,
                 'total_positions' => $totalPositions,
                 'positions' => $positions,
@@ -96,17 +114,11 @@ class LeaderboardController extends Controller
     }
 
     /**
-     * Convert currency to USD using fixed rates (same as DistributionController)
+     * Convert currency to USD using database exchange rates
      */
     private function convertToUSD($amount, $currency)
     {
-        $exchangeRates = [
-            'USD' => 1.0,
-            'AUD' => 1/1.55, // 1 AUD = 0.6451612903 USD
-            'NZD' => 1/1.75, // 1 NZD = 0.5714285714 USD
-        ];
-
-        $rate = $exchangeRates[$currency] ?? 1.0;
+        $rate = ExchangeRate::getLatestRate($currency);
         return $amount * $rate;
     }
 }

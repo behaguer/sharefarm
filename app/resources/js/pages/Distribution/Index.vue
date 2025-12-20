@@ -70,7 +70,7 @@
                           Base
                         </span>
                         <span v-else class="font-semibold">
-                          {{ rate.rate.toFixed(2) }}
+                          {{ Number(rate.rate || 0).toFixed(2) }}
                         </span>
                       </div>
                     </div>
@@ -351,21 +351,24 @@
                               </div>
                               <div>
                                 <p class="text-sm text-gray-600 dark:text-gray-300">Shares: {{ order.shares }}</p>
-                                <p class="text-sm text-gray-600 dark:text-gray-300">@ ${{ (Number(order.price_per_share) || 0).toFixed(2) }} {{ order.price_currency }}</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-300">@ ${{ (Number(order.price_per_share) || 0).toFixed(2) }} {{ order.currency }}</p>
                               </div>
                               <div>
                                 <p class="text-sm text-gray-600 dark:text-gray-300">Total: ${{ (Number(order.total_cost) || 0).toFixed(2) }} {{ order.currency }}</p>
-                                <p class="text-sm text-gray-600 dark:text-gray-300">≈ ${{ (order.total_cost_usd || 0).toFixed(2) }} USD</p>
-                                <p class="text-sm text-gray-600 dark:text-gray-300">{{ order.percentage }}% allocation</p>
+                                <p v-if="order.currency !== 'USD'" class="text-sm text-gray-600 dark:text-gray-300">≈ ${{ (order.total_cost_usd || 0).toFixed(2) }} USD</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-300">
+                                  {{ Number(order.percentage) % 1 === 0 ? `${order.percentage}%` : `~${Math.round(order.percentage)}%` }} allocation
+                                </p>
                                 <p v-if="order.note" class="text-xs text-yellow-600 dark:text-yellow-400 italic">
                                   {{ order.note }}
                                 </p>
-                                <p v-if="order.exchange_rate_text" class="text-xs text-blue-600 dark:text-blue-400">
-                                  {{ order.exchange_rate_text }}
-                                </p>
+
                               </div>
                               <div>
-                                <span class="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded">{{ order.currency }}</span>
+                                <p><span class="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded">{{ order.currency }}</span></p>
+                                  <p v-if="order.exchange_rate_text" class="text-xs text-blue-600 dark:text-blue-400 mt-2">
+                                   ( {{ order.exchange_rate_text }} )
+                                  </p>
                               </div>
                             </div>
                           </div>
@@ -437,7 +440,7 @@
                     <h4 class="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">Purchase Summary:</h4>
                     <div class="space-y-2">
                       <div v-for="order in buyOrders" :key="order.ticker" class="flex justify-between text-sm">
-                        <span class="text-gray-600 dark:text-gray-400">{{ order.ticker }}:</span>
+                        <span class="text-gray-600 dark:text-gray-400">{{ order.name }}:</span>
                         <span class="font-medium text-gray-900 dark:text-gray-100">
                           {{ order.shares }} shares @ ${{ (Number(order.price_per_share) || 0).toFixed(2) }} {{ order.price_currency }}
                         </span>
@@ -508,10 +511,15 @@ interface BuyOrder {
   name: string
   shares: number
   price_per_share: number
+  price_currency: string
   total_cost: number
+  total_cost_usd: number
   percentage: number
   allocated_amount: number
   currency: string
+  exchange_rate: number
+  exchange_rate_text?: string
+  note?: string
 }
 
 interface BuyOrdersSummary {
@@ -557,7 +565,7 @@ const editingShares = ref<number | null>(null)
 const editAmountValue = ref('')
 const editSharesValue = ref('')
 
-// Exchange rates (same as Dashboard for consistency)
+// Exchange rates - fetched from database/API with auto-fetch fallback
 const displayRates = ref<Array<{
   code: string
   rate: number
@@ -571,26 +579,65 @@ const displayRates = ref<Array<{
   { code: 'NZD', rate: 1.75, symbol: 'NZ$', flag: '🇳🇿', name: 'New Zealand Dollar', is_base: false }
 ])
 
+// Conversion rates for calculations
+const conversionRates = ref<Record<string, number>>({
+  'USD': 1.0,
+  'AUD': 1/1.55, // Fallback values
+  'NZD': 1/1.75,
+})
+
 const ratesLoading = ref(false)
 const ratesError = ref<string | null>(null)
 const lastUpdated = ref<string | null>(null)
 
-// Fetch exchange rates from API (for display only)
+// Fetch exchange rates from API (using database with auto-fetch)
 async function fetchExchangeRates() {
   try {
     ratesLoading.value = true
     ratesError.value = null
     
-    const displayResponse = await axios.get('/api/exchange-rates')
+    console.log('Starting exchange rates fetch...')
     
-    if (displayResponse.data.success) {
-      displayRates.value = Object.values(displayResponse.data.data)
-      lastUpdated.value = displayResponse.data.updated_at
+    // Configure axios with CSRF token for Laravel
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+    
+    const response = await axios.get('/api/exchange-rates', {
+      headers: {
+        'X-CSRF-TOKEN': csrfToken,
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      withCredentials: true
+    })
+    
+    console.log('API response received:', response.status, response.data)
+    
+    if (response.data.success) {
+      displayRates.value = Object.values(response.data.data)
+      lastUpdated.value = response.data.updated_at
+      
+      // Update conversion rates for calculations
+      const newConversionRates: Record<string, number> = { 'USD': 1.0 }
+      
+      Object.values(response.data.data).forEach((rate: any) => {
+        if (rate.rate_to_usd) {
+          newConversionRates[rate.code] = rate.rate_to_usd // Foreign currency to USD
+        }
+      })
+      
+      conversionRates.value = newConversionRates
+      console.log('Exchange rates updated from database/API:', newConversionRates)
     } else {
-      ratesError.value = displayResponse.data.error || 'Failed to fetch exchange rates'
+      ratesError.value = response.data.error || 'Failed to fetch exchange rates'
+      console.log('API returned error:', response.data.error)
     }
-  } catch (error) {
+  } catch (err) {
+    const error = err as any
     console.error('Error fetching exchange rates:', error)
+    console.log('Error details:', {
+      message: error.message,
+      response: error.response?.data,
+      status: error.response?.status
+    })
     ratesError.value = 'Failed to fetch current exchange rates'
   } finally {
     ratesLoading.value = false
@@ -605,25 +652,25 @@ onMounted(() => {
 })
 
 // Debounced preview update
-let previewTimeout: NodeJS.Timeout | null = null
+// let previewTimeout: NodeJS.Timeout | null = null
 
-function debouncePreviewUpdate() {
-  if (previewTimeout) {
-    clearTimeout(previewTimeout)
-  }
-  previewTimeout = setTimeout(() => {
-    updateSharesPreviews()
-  }, 500) // Wait 500ms after last change
-}
+// function debouncePreviewUpdate() {
+//   if (previewTimeout) {
+//     clearTimeout(previewTimeout)
+//   }
+//   previewTimeout = setTimeout(() => {
+//     updateSharesPreviews()
+//   }, 500) // Wait 500ms after last change
+// }
 
 // Watch for allocation changes to update previews
-watch(() => form.allocations, () => {
-  debouncePreviewUpdate()
-}, { deep: true })
+// watch(() => form.allocations, () => {
+//   debouncePreviewUpdate()
+// }, { deep: true })
 
-watch(() => form.starting_funds, () => {
-  debouncePreviewUpdate()
-})
+// watch(() => form.starting_funds, () => {
+//   debouncePreviewUpdate()
+// })
 
 const totalAllocation = computed(() => {
   return form.allocations.reduce((sum, allocation) => sum + (allocation.percentage || 0), 0)
@@ -934,8 +981,6 @@ async function updateSharesPreviews() {
       return
     }
     
-    console.log('Using CSRF token:', csrfToken.substring(0, 10) + '...')
-    
     const response = await fetch('/distribution/preview-shares', {
       method: 'POST',
       headers: {
@@ -1041,11 +1086,35 @@ function calculateCost(stock: StockPick, index: number) {
 function getExchangeRate(fromCurrency: string, toCurrency: string): number {
   if (fromCurrency === toCurrency) return 1.0
   
+  // Use API-fetched rates with fallback
+  if (fromCurrency === 'USD') {
+    // USD to foreign currency (use inverse of rate_to_usd)
+    const rate = conversionRates.value[toCurrency]
+    return rate ? (1 / rate) : getFallbackRate(fromCurrency, toCurrency)
+  }
+  
+  if (toCurrency === 'USD') {
+    // Foreign currency to USD
+    return conversionRates.value[fromCurrency] || getFallbackRate(fromCurrency, toCurrency)
+  }
+  
+  // Cross-currency conversion through USD
+  const fromToUsd = conversionRates.value[fromCurrency]
+  const toToUsd = conversionRates.value[toCurrency]
+  
+  if (fromToUsd && toToUsd) {
+    return fromToUsd / toToUsd
+  }
+  
+  return getFallbackRate(fromCurrency, toCurrency)
+}
+
+function getFallbackRate(fromCurrency: string, toCurrency: string): number {
   const rates: Record<string, number> = {
     'USD_AUD': 1.55,
     'USD_NZD': 1.75,
-    'AUD_USD': 0.65,
-    'NZD_USD': 0.57,
+    'AUD_USD': 1/1.55, // 0.6451612903 - exact mathematical inverse
+    'NZD_USD': 1/1.75, // 0.5714285714 - exact mathematical inverse
     'AUD_NZD': 1.13,
     'NZD_AUD': 0.88
   }
@@ -1064,8 +1133,6 @@ async function generateBuyOrders() {
       alert('CSRF token not found. Please refresh the page and try again.')
       throw new Error('CSRF token not found. Please refresh the page and try again.')
     }
-    
-    console.log('Using CSRF token for buy orders:', csrfToken.substring(0, 10) + '...')
     
     const response = await fetch('/distribution/buy-orders', {
       method: 'POST',

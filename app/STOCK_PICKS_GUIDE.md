@@ -78,6 +78,11 @@ php artisan test:stock-price XRO ASX
 php artisan test:stock-price
 ```
 
+```bash
+# Fetch today's rates (auto-stores in database)
+php artisan exchange-rates:fetch --currencies=AUD,NZD
+```
+
 ## Expected Behavior Examples
 
 ### Scenario 1: Select AAPL (cached)

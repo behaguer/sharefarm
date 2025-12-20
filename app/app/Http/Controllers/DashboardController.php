@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Position;
 use App\Models\StockPrice;
 use App\Models\Trade;
+use App\Models\ExchangeRate;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -86,6 +88,20 @@ class DashboardController extends Controller
             ? ($totalUnrealizedPnl / $totalCostBasisUsd) * 100 
             : 0;
 
+        // Calculate remaining cash from actual trade history
+        $startingFunds = Setting::getValue('portfolio', 'starting_funds', 50000);
+        
+        // Calculate actual cash flows from trades (buys subtract cash, sells add cash)
+        $totalCashSpent = Trade::where('user_id', $user->id)
+            ->where('side', 'buy')
+            ->sum('total_cost_usd');
+            
+        $totalCashReceived = Trade::where('user_id', $user->id)
+            ->where('side', 'sell')
+            ->sum('total_cost_usd');
+            
+        $remainingCash = $startingFunds - $totalCashSpent + $totalCashReceived;
+
         return response()->json([
             'positions' => $positions->values(),
             'summary' => [
@@ -94,24 +110,19 @@ class DashboardController extends Controller
                 'total_market_value_usd' => $totalMarketValue,
                 'total_unrealized_pnl' => $totalUnrealizedPnl,
                 'total_unrealized_pnl_percentage' => $totalUnrealizedPnlPercentage,
+                'starting_funds' => $startingFunds,
+                'remaining_cash' => $remainingCash,
             ]
         ]);
     }
 
     /**
-     * Convert positions market values to USD
+     * Convert positions market values to USD using database exchange rates
      */
     private function convertPositionsToUSD($positions)
     {
-        // Use same exchange rates as DistributionController for consistency
-        $exchangeRates = [
-            'USD' => 1.0,
-            'AUD' => 0.65, // 1 AUD = 0.65 USD (inverse of 1.55)
-            'NZD' => 0.57, // 1 NZD = 0.57 USD (inverse of 1.75)
-        ];
-
-        return $positions->sum(function ($position) use ($exchangeRates) {
-            $rate = $exchangeRates[$position['cost_currency']] ?? 1.0;
+        return $positions->sum(function ($position) {
+            $rate = ExchangeRate::getLatestRate($position['cost_currency']);
             return $position['market_value'] * $rate;
         });
     }

@@ -7,12 +7,12 @@ import { usePositionsStore, type Position } from '@/stores/positions'
 import { dashboard, stockPicks as stockPicksRoute } from '@/routes'
 import { type BreadcrumbItem } from '@/types'
 import { Head } from '@inertiajs/vue3'
-import { TrendingUp, DollarSign, ShoppingCart, Globe } from 'lucide-vue-next'
+import { TrendingUp, DollarSign, ShoppingCart } from 'lucide-vue-next'
 import axios from 'axios'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { LineChart } from 'echarts/charts'
-import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components'
+import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
 
 use([
@@ -20,7 +20,8 @@ use([
   LineChart,
   GridComponent,
   TooltipComponent,
-  LegendComponent
+  LegendComponent,
+  TitleComponent
 ])
 
 // Register VChart component
@@ -43,60 +44,18 @@ const dashboardLoading = ref(false)
 const stockChartData7d = ref<Record<string, any>>({})
 const stockChartData30d = ref<Record<string, any>>({})
 
-// Dynamic exchange rates - exactly matching DistributionController mathematical inverses
+// Dynamic exchange rates - fetched from database/API
 const exchangeRates = ref<Record<string, number>>({
   'USD': 1.0,
-  'AUD': 1/1.55, // 1 AUD = (1/1.55) USD = 0.6451612903 USD (exact inverse of buy order rate)
-  'NZD': 1/1.75, // 1 NZD = (1/1.75) USD = 0.5714285714 USD (exact inverse of buy order rate)
+  'AUD': 1/1.55, // Fallback values
+  'NZD': 1/1.75,
 })
-
-const displayRates = ref<Array<{
-  code: string
-  rate: number
-  symbol: string
-  flag: string
-  name: string
-  is_base: boolean
-}>>([
-  { code: 'USD', rate: 1.0, symbol: '$', flag: '🇺🇸', name: 'US Dollar', is_base: true },
-  { code: 'AUD', rate: 1.55, symbol: 'A$', flag: '🇦🇺', name: 'Australian Dollar', is_base: false },
-  { code: 'NZD', rate: 1.75, symbol: 'NZ$', flag: '🇳🇿', name: 'New Zealand Dollar', is_base: false }
-])
-
-const ratesLoading = ref(false)
-const ratesError = ref<string | null>(null)
-const lastUpdated = ref<string | null>(null)
 
 // Currency conversion function
 function convertToUSD(amount: number, fromCurrency: string): number {
   const rate = exchangeRates.value[fromCurrency as keyof typeof exchangeRates.value] || 1.0
   console.log(`Converting ${amount} ${fromCurrency} to USD using rate ${rate} = ${(amount * rate).toFixed(2)} USD`)
   return amount * rate
-}
-
-// Fetch exchange rates from API (for display only - conversion uses hardcoded rates for consistency)
-async function fetchExchangeRates() {
-  try {
-    ratesLoading.value = true
-    ratesError.value = null
-    
-    const displayResponse = await axios.get('/api/exchange-rates')
-    
-    if (displayResponse.data.success) {
-      displayRates.value = Object.values(displayResponse.data.data)
-      lastUpdated.value = displayResponse.data.updated_at
-    } else {
-      ratesError.value = displayResponse.data.error || 'Failed to fetch exchange rates'
-    }
-    
-    // Keep conversion rates consistent with DistributionController hardcoded values
-    // This ensures dashboard calculations match exactly with buy order calculations
-  } catch (error) {
-    console.error('Error fetching exchange rates:', error)
-    ratesError.value = 'Failed to fetch current exchange rates'
-  } finally {
-    ratesLoading.value = false
-  }
 }
 
 // Only show active positions
@@ -115,7 +74,7 @@ const totalValue = computed(() => {
   console.log('  NZD→USD:', exchangeRates.value.NZD, '(1/1.75 =', 1/1.75, ')')
   console.log('Purchased stocks:', purchasedStocks.value.length)
   
-  const total = purchasedStocks.value.reduce((sum, position) => {
+  const investedTotal = purchasedStocks.value.reduce((sum, position) => {
     // Use cost basis (what was actually paid) instead of current market price for portfolio value
     const costBasisUSD = position.total_cost_basis_usd || 0
     const shares = position.quantity || 0
@@ -124,8 +83,12 @@ const totalValue = computed(() => {
     return sum + costBasisUSD
   }, 0)
   
-  console.log('PORTFOLIO COST BASIS VALUE:', total.toFixed(2), 'USD')
-  console.log('=== NOW SHOWING COST BASIS (WHAT WAS PAID) ===')
+  const cash = remainingCash.value || 0
+  const total = investedTotal + cash
+  
+  console.log('INVESTED AMOUNT:', investedTotal.toFixed(2), 'USD')
+  console.log('REMAINING CASH:', cash.toFixed(2), 'USD')
+  console.log('TOTAL PORTFOLIO VALUE (INVESTED + CASH):', total.toFixed(2), 'USD')
   console.log('=== END CALCULATION ===')
   return total
 })
@@ -138,6 +101,11 @@ const totalShares = computed(() => {
 
 const purchasedCount = computed(() => {
   return purchasedStocks.value.length
+})
+
+const remainingCash = computed(() => {
+  if (!dashboardData.value?.summary) return 0
+  return dashboardData.value.summary.remaining_cash || 0
 })
 
 function goToStockPicks() {
@@ -331,7 +299,6 @@ async function refreshPositions() {
   // Clear any cached data and force fresh fetch
   positionsStore.clearPositions()
   fetchDashboardData()
-  fetchExchangeRates()
   console.log('Dashboard mounted with conversion rates:', exchangeRates.value)
 })
 </script>
@@ -341,7 +308,7 @@ async function refreshPositions() {
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <!-- Debug Section (only show in development) -->
-        <div v-if="$page.props.app?.env === 'local'" class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg dark:bg-yellow-900/20 dark:border-yellow-800">
+        <div class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg dark:bg-yellow-900/20 dark:border-yellow-800">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-medium text-yellow-800 dark:text-yellow-200">Debug Tools</h3>
                 <button
@@ -402,11 +369,11 @@ async function refreshPositions() {
                 <div class="relative overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border bg-white dark:bg-gray-800 p-6">
                     <div class="flex items-center justify-between">
                         <div>
-                            <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Portfolio Cost Basis</p>
+                            <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Total Portfolio Value</p>
                             <p class="text-2xl font-bold text-gray-900 dark:text-gray-100">
                                 ${{ totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
                             </p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">Amount invested</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Invested + remaining cash</p>
                         </div>
                         <DollarSign class="h-8 w-8 text-green-600" />
                     </div>
@@ -438,32 +405,16 @@ async function refreshPositions() {
                     </div>
                 </div>
 
-                <!-- Currency Rates -->
+                <!-- Remaining Cash -->
                 <div class="relative overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border bg-white dark:bg-gray-800 p-6">
-                    <div class="flex items-center justify-between mb-3">
-                        <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Exchange Rates</p>
-                        <Globe class="h-8 w-8 text-indigo-600" />
-                    </div>
-                    <div class="flex items-center space-x-4 text-sm">
-                        <div v-if="ratesLoading" class="flex items-center space-x-2">
-                            <div class="animate-spin h-4 w-4 border-2 border-gray-300 border-t-transparent rounded-full"></div>
-                            <span class="text-gray-500">Loading...</span>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Remaining Cash</p>
+                            <p class="text-2xl font-bold" :class="remainingCash >= 0 ? 'text-green-600' : 'text-red-600'">
+                                ${{ Math.abs(remainingCash).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+                            </p>
                         </div>
-                        <div v-else-if="ratesError" class="text-red-500 text-xs" :title="ratesError">
-                            Using fallback rates
-                        </div>
-                        <div 
-                            v-else
-                            v-for="rate in displayRates" 
-                            :key="rate.code"
-                            class="flex items-center space-x-1"
-                            :title="lastUpdated ? `Updated: ${new Date(lastUpdated).toLocaleString()}` : ''"
-                        >
-                            <span class="font-medium">{{ rate.code }}</span>
-                            <span class="font-semibold">
-                                {{ rate.rate.toFixed(2) }}
-                            </span>
-                        </div>
+                        <DollarSign class="h-8 w-8" :class="remainingCash >= 0 ? 'text-green-600' : 'text-red-600'" />
                     </div>
                 </div>
             </div>
@@ -506,10 +457,10 @@ async function refreshPositions() {
                                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ pick.name }}</p>
                                         <div class="flex flex-col gap-1 mt-1">
                                             <p class="text-sm text-gray-600 dark:text-gray-300">
-                                                ${{ (pick.current_price || pick.average_cost_per_share || 0).toFixed(2) }} {{ pick.cost_currency }}
+                                                AVG Cost: ${{ ( pick.average_cost_per_share || 0).toFixed(2) }} {{ pick.cost_currency }}
                                             </p>
                                             <p class="text-xs text-gray-500 dark:text-gray-400">
-                                                ${{ convertToUSD((pick.current_price || pick.average_cost_per_share || 0) * pick.quantity, pick.cost_currency || 'USD').toFixed(2) }} USD total
+                                                ${{ convertToUSD(( pick.average_cost_per_share || 0) * pick.quantity, pick.cost_currency || 'USD').toFixed(2) }} USD total
                                             </p>
                                         </div>
                                     </div>
@@ -544,7 +495,7 @@ async function refreshPositions() {
                                     {{ pick.quantity?.toLocaleString() }} shares
                                 </p>
                                 <p v-if="pick.purchase_date" class="text-xs text-gray-400 dark:text-gray-500">
-                                    {{ new Date(pick.purchase_date).toLocaleDateString() }}
+                                    {{ new Date(pick.purchase_date).toLocaleDateString('en-GB') }}
                                 </p>
                             </div>
 

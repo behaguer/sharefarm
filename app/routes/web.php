@@ -33,6 +33,12 @@ Route::get('buy-orders', [BuyOrdersController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('buy-orders');
 
+Route::get('exchange-rates', function () {
+    return Inertia::render('ExchangeRates');
+})
+    ->middleware(['auth', 'verified'])
+    ->name('exchange-rates');
+
 Route::get('api/stock-picks', [StockPicksController::class, 'api'])
     ->middleware(['auth', 'verified'])
     ->name('api.stock-picks');

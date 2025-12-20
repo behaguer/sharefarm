@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\StockPick;
 use App\Models\StockPrice;
 use App\Models\Trade;
+use App\Models\ExchangeRate;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -311,7 +312,7 @@ class DistributionController extends Controller
                         'allocated_amount' => $allocatedAmount,
                         'currency' => $stockCurrency,
                         'exchange_rate' => $exchangeRate,
-                        'exchange_rate_text' => $stockCurrency !== 'USD' ? "1 USD = {$exchangeRate} {$stockCurrency}" : null
+                        'exchange_rate_text' => $stockCurrency !== 'USD' ? "1 USD = " . number_format($exchangeRate, 2) . " {$stockCurrency}" : null
                     ];
                     
                     if ($shares > 0) {
@@ -489,25 +490,15 @@ class DistributionController extends Controller
             return ['amount' => $amount, 'rate' => 1.0];
         }
 
-        // Simple exchange rates - in production you'd use a real API  
-        // Keep original rates for consistency with existing purchases
-        $exchangeRates = [
-            'USD_AUD' => 1.55, // 1 USD = 1.55 AUD (approximate)
-            'USD_NZD' => 1.75, // 1 USD = 1.75 NZD (approximate)
-            'AUD_USD' => 0.65, // 1 AUD = 0.65 USD (approximate)
-            'NZD_USD' => 0.57, // 1 NZD = 0.57 USD (approximate)
-            'AUD_NZD' => 1.13, // 1 AUD = 1.13 NZD (approximate)
-            'NZD_AUD' => 0.88, // 1 NZD = 0.88 AUD (approximate)
-        ];
-
-        $conversionKey = $fromCurrency . '_' . $toCurrency;
-        
-        if (isset($exchangeRates[$conversionKey])) {
-            $rate = $exchangeRates[$conversionKey];
-            return ['amount' => $amount * $rate, 'rate' => $rate];
+        // Use database exchange rates with fallback
+        if ($fromCurrency === $toCurrency) {
+            return ['amount' => $amount, 'rate' => 1.0];
         }
-
-        // If direct conversion not available, convert through USD
+        
+        // Get rate from database
+        $rate = $this->getExchangeRateFromDatabase($fromCurrency, $toCurrency);
+        
+        return ['amount' => $amount * $rate, 'rate' => $rate];
         if ($fromCurrency !== 'USD' && $toCurrency !== 'USD') {
             $usdResult = $this->convertCurrencyWithRate($amount, $fromCurrency, 'USD');
             $finalResult = $this->convertCurrencyWithRate($usdResult['amount'], 'USD', $toCurrency);
@@ -696,5 +687,31 @@ class DistributionController extends Controller
             'active_positions' => $positions->where('quantity', '>', 0)->count(),
             'total_value_usd' => $positions->sum('total_cost_basis_usd')
         ]);
+    }
+    
+    /**
+     * Get exchange rate from database with fallback
+     */
+    private function getExchangeRateFromDatabase($fromCurrency, $toCurrency)
+    {
+        if ($fromCurrency === $toCurrency) {
+            return 1.0;
+        }
+        
+        // Direct USD conversions
+        if ($fromCurrency === 'USD') {
+            $rate = ExchangeRate::getLatestRate($toCurrency);
+            return 1 / $rate; // Convert USD to foreign currency
+        }
+        
+        if ($toCurrency === 'USD') {
+            return ExchangeRate::getLatestRate($fromCurrency); // Convert foreign currency to USD
+        }
+        
+        // Cross-currency conversion through USD
+        $fromToUsd = ExchangeRate::getLatestRate($fromCurrency);
+        $toToUsd = ExchangeRate::getLatestRate($toCurrency);
+        
+        return ($fromToUsd) / ($toToUsd);
     }
 }

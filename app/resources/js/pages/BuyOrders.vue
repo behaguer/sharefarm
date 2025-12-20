@@ -53,10 +53,10 @@ const formattedOrders = computed(() => {
     
     return {
       ...order,
-      formatted_date: order.created_at ? new Date(order.created_at).toLocaleDateString() : 'N/A',
-      formatted_time: order.created_at ? new Date(order.created_at).toLocaleTimeString() : 'N/A',
+      formatted_date: order.created_at ? new Date(order.created_at).toLocaleDateString('en-GB') : 'N/A',
+      formatted_time: order.created_at ? new Date(order.created_at).toLocaleDateString('en-GB') : 'N/A',
       formatted_total: isNaN(totalCost) ? '0.00' : totalCost.toFixed(2),
-      formatted_price: isNaN(pricePerShare) ? '0.0000' : pricePerShare.toFixed(4)
+      formatted_price: isNaN(pricePerShare) ? '0.00' : pricePerShare.toFixed(2)
     }
   })
 })
