@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
+import ExchangeBadge from '@/components/ExchangeBadge.vue'
 import { buyOrders } from '@/routes'
 import { type BreadcrumbItem } from '@/types'
 import { Head } from '@inertiajs/vue3'
@@ -156,9 +157,7 @@ const getCurrencySymbol = (currency: string) => {
                 <div>
                   <div class="flex items-center gap-2">
                     <h4 class="font-medium text-gray-900 dark:text-gray-100">{{ order.ticker }}</h4>
-                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-                      {{ order.exchange }}
-                    </span>
+                    <ExchangeBadge :exchange="order.exchange" />
                   </div>
                   <p class="text-sm text-gray-500 dark:text-gray-400">{{ order.name }}</p>
                 </div>
