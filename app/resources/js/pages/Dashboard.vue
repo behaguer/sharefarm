@@ -49,6 +49,42 @@ const exchangeRates = ref<Record<string, number>>({
   'USD': 1.0,
 })
 
+// Helper function to format shares display based on asset type
+const formatShares = (shares: number | string, ticker: string): string => {
+  // Convert to number if it's a string
+  const numShares = typeof shares === 'string' ? parseFloat(shares) : shares;
+  
+  // Handle invalid numbers
+  if (isNaN(numShares)) {
+    return '0';
+  }
+  
+  // Determine if this is crypto based on ticker pattern
+  const isCrypto = ticker.includes('-USD') || ticker.includes('BTC') || ticker.includes('ETH') || ticker.includes('HODL');
+  
+  if (isCrypto) {
+    // For crypto, show up to 8 decimal places, removing trailing zeros
+    return parseFloat(numShares.toFixed(8)).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 8 });
+  } else {
+    // For traditional stocks, show whole numbers
+    return Math.floor(numShares).toLocaleString('en-US');
+  }
+}
+
+// Helper function to format price display based on asset type
+const formatPrice = (price: number, ticker: string): string => {
+  // Determine if this is crypto based on ticker pattern
+  const isCrypto = ticker.includes('-USD') || ticker.includes('BTC') || ticker.includes('ETH') || ticker.includes('HODL');
+  
+  if (isCrypto) {
+    // For crypto, show up to 4 decimal places to maintain precision for calculations
+    return price.toFixed(4);
+  } else {
+    // For traditional stocks, show 2 decimal places
+    return price.toFixed(2);
+  }
+}
+
 // Currency conversion function
 function convertToUSD(amount: number, fromCurrency: string): number {
   if (fromCurrency === 'USD') return amount
@@ -81,8 +117,8 @@ const totalValue = computed(() => {
   
   const investedTotal = purchasedStocks.value.reduce((sum, position) => {
     // Use current market value instead of cost basis for portfolio value
-    const currentPrice = position.current_price || 0
-    const shares = position.quantity || 0
+    const currentPrice = Number(position.current_price || 0)
+    const shares = Number(position.quantity || 0)
     const marketValueUSD = convertToUSD(currentPrice * shares, position.cost_currency || 'USD')
     console.log(`${position.ticker}: ${shares} shares × $${currentPrice.toFixed(2)} ${position.cost_currency} (current price) = $${marketValueUSD.toFixed(2)} USD`)
     return sum + marketValueUSD
@@ -480,10 +516,10 @@ async function refreshPositions() {
                                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ pick.name }}</p>
                                         <div class="flex flex-col gap-1 mt-1">
                                             <p class="text-sm text-gray-600 dark:text-gray-300">
-                                                Current Price: ${{ Number(pick.current_price || 0).toFixed(2) }} {{ pick.cost_currency }}
+                                                Current Price: ${{ formatPrice(Number(pick.current_price || 0), pick.ticker) }} {{ pick.cost_currency }}
                                             </p>
                                             <p class="text-xs text-gray-500 dark:text-gray-400">
-                                                ${{ convertToUSD(Number(pick.current_price || 0) * pick.quantity, pick.cost_currency || 'USD').toFixed(2) }} USD current value
+                                                ${{ convertToUSD(Number(pick.current_price || 0) * Number(pick.quantity || 0), pick.cost_currency || 'USD').toFixed(2) }} USD current value
                                             </p>
                                         </div>
                                     </div>
@@ -515,7 +551,7 @@ async function refreshPositions() {
                             <!-- Shares -->
                             <div class="text-right">
                                 <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                    {{ pick.quantity?.toLocaleString() }} shares
+                                    {{ formatShares(pick.quantity || 0, pick.ticker) }} shares
                                 </p>
                                 <p v-if="pick.purchase_date" class="text-xs text-gray-400 dark:text-gray-500">
                                     {{ new Date(pick.purchase_date).toLocaleDateString('en-GB') }}
@@ -535,7 +571,7 @@ async function refreshPositions() {
                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                                      ]">
                                     <span>{{ pick.performance['7_days'].percentage > 0 ? '+' : '' }}{{ pick.performance['7_days'].percentage }}%</span>
-                                    <span class="text-xs opacity-75">${{ Number(pick.performance['7_days'].price || 0).toFixed(2) }}</span>
+                                    <span class="text-xs opacity-75">${{ formatPrice(Number(pick.performance['7_days'].price || 0), pick.ticker) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
                                     No Data
@@ -554,7 +590,7 @@ async function refreshPositions() {
                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                                      ]">
                                     <span>{{ pick.performance['14_days'].percentage > 0 ? '+' : '' }}{{ pick.performance['14_days'].percentage }}%</span>
-                                    <span class="text-xs opacity-75">${{ Number(pick.performance['14_days'].price || 0).toFixed(2) }}</span>
+                                    <span class="text-xs opacity-75">${{ formatPrice(Number(pick.performance['14_days'].price || 0), pick.ticker) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
                                     No Data
@@ -573,7 +609,7 @@ async function refreshPositions() {
                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                                      ]">
                                     <span>{{ pick.performance['1_month'].percentage > 0 ? '+' : '' }}{{ pick.performance['1_month'].percentage }}%</span>
-                                    <span class="text-xs opacity-75">${{ Number(pick.performance['1_month'].price || 0).toFixed(2) }}</span>
+                                    <span class="text-xs opacity-75">${{ formatPrice(Number(pick.performance['1_month'].price || 0), pick.ticker) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
                                     No Data
@@ -592,7 +628,7 @@ async function refreshPositions() {
                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
                                      ]">
                                     <span>{{ pick.performance['3_months'].percentage > 0 ? '+' : '' }}{{ pick.performance['3_months'].percentage }}%</span>
-                                    <span class="text-xs opacity-75">${{ Number(pick.performance['3_months'].price || 0).toFixed(2) }}</span>
+                                    <span class="text-xs opacity-75">${{ formatPrice(Number(pick.performance['3_months'].price || 0), pick.ticker) }}</span>
                                 </div>
                                 <span v-else class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">
                                     No Data

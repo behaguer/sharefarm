@@ -25,7 +25,7 @@ class Trade extends Model
     ];
 
     protected $casts = [
-        'shares' => 'integer',
+        'shares' => 'decimal:8',
         'price_per_share' => 'decimal:4',
         'total_cost_local' => 'decimal:4',
         'total_cost_usd' => 'decimal:4',

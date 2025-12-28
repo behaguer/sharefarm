@@ -106,13 +106,13 @@
                       </div>
                       <p class="text-sm text-gray-500 dark:text-gray-400">{{ stock.name }}</p>
                       <p class="text-sm text-gray-600 dark:text-gray-300">
-                        ${{ (stock.current_price || 0).toFixed(2) }} {{ stock.currency }}
+                        ${{ formatPrice(stock.current_price || 0, stock.ticker) }} {{ stock.currency }}
                       </p>
                       <p v-if="lastPriceUpdate" class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                         Last updated: {{ lastPriceUpdate }}
                       </p>
                       <p v-if="stock.buy_order_complete && stock.stocks_purchased" class="text-xs text-green-600 dark:text-green-400 mt-1">
-                        {{ stock.stocks_purchased }} shares purchased
+                        {{ formatShares(stock.stocks_purchased, stock.ticker) }} shares purchased
                         <span v-if="stock.purchase_date" class="text-gray-500">
                           on {{ new Date(stock.purchase_date).toLocaleDateString() }}
                         </span>
@@ -175,7 +175,9 @@
                             @blur="updateFromShares(index)"
                             type="number"
                             min="0"
-                            class="w-20 px-1 py-0 text-xs border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+                            :step="stock.ticker.includes('-USD') || stock.ticker.includes('BTC') || stock.ticker.includes('ETH') || stock.ticker.includes('HODL') ? '0.00000001' : '1'"
+                            :placeholder="stock.ticker.includes('-USD') || stock.ticker.includes('BTC') || stock.ticker.includes('ETH') || stock.ticker.includes('HODL') ? 'e.g. 0.5' : 'e.g. 100'"
+                            class="w-24 px-1 py-0 text-xs border border-gray-300 rounded focus:outline-none focus:border-blue-500"
                             ref="sharesInput"
                           />
                           <button @click="updateFromShares(index)" class="text-green-600 text-xs">✓</button>
@@ -186,7 +188,7 @@
                           @click="toggleSharesEdit(index)"
                           class="text-blue-600 hover:text-blue-800 underline focus:outline-none"
                         >
-                          {{ calculateShares(stock, index) }}
+                          {{ formatShares(calculateShares(stock, index), stock.ticker) }}
                         </button>
                       </div>
                       <p class="text-gray-600 dark:text-gray-300 mt-1">
@@ -350,8 +352,8 @@
                                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ order.name }}</p>
                               </div>
                               <div>
-                                <p class="text-sm text-gray-600 dark:text-gray-300">Shares: {{ order.shares }}</p>
-                                <p class="text-sm text-gray-600 dark:text-gray-300">@ ${{ (Number(order.price_per_share) || 0).toFixed(2) }} {{ order.currency }}</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-300">Shares: {{ formatShares(order.shares, order.ticker, order.exchange) }}</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-300">@ ${{ formatPrice(Number(order.price_per_share) || 0, order.ticker) }} {{ order.currency }}</p>
                               </div>
                               <div>
                                 <p class="text-sm text-gray-600 dark:text-gray-300">Total: ${{ (Number(order.total_cost) || 0).toFixed(2) }} {{ order.currency }}</p>
@@ -442,7 +444,7 @@
                       <div v-for="order in buyOrders" :key="order.ticker" class="flex justify-between text-sm">
                         <span class="text-gray-600 dark:text-gray-400">{{ order.name }}:</span>
                         <span class="font-medium text-gray-900 dark:text-gray-100">
-                          {{ order.shares }} shares @ ${{ (Number(order.price_per_share) || 0).toFixed(2) }} {{ order.price_currency }}
+                          {{ formatShares(order.shares, order.ticker, order.exchange) }} shares @ ${{ formatPrice(Number(order.price_per_share) || 0, order.ticker) }} {{ order.price_currency }}
                         </span>
                       </div>
                       <div class="border-t border-gray-200 dark:border-gray-600 pt-2 mt-2">
@@ -686,10 +688,17 @@ const totalAllocation = computed(() => {
     if (stock && allocation && stock.current_price > 0 && allocation.percentage > 0) {
       const allocatedAmount = (startingFunds * allocation.percentage) / 100
       
-      // Calculate actual shares that will be purchased
+      // Calculate actual shares that will be purchased (same logic as calculateShares)
       const exchangeRate = getExchangeRate('USD', stock.currency)
       const allocatedAmountInStockCurrency = allocatedAmount * exchangeRate
-      const shares = Math.floor(allocatedAmountInStockCurrency / stock.current_price)
+      
+      // Determine if this is crypto
+      const isCrypto = stock.ticker.includes('-USD') || stock.ticker.includes('BTC') || stock.ticker.includes('ETH') || stock.ticker.includes('HODL');
+      
+      // Use fractional shares for crypto, whole shares for traditional stocks
+      const shares = isCrypto 
+        ? allocatedAmountInStockCurrency / stock.current_price  // Allow fractional shares for crypto
+        : Math.floor(allocatedAmountInStockCurrency / stock.current_price); // Whole shares for traditional stocks
       
       // Calculate actual cost in USD
       if (stock.currency === 'USD') {
@@ -729,7 +738,13 @@ const totalRemainingFunds = computed(() => {
       // Calculate shares inline to ensure reactivity
       const exchangeRate = getExchangeRate('USD', stock.currency)
       const allocatedAmountInStockCurrency = allocatedAmount * exchangeRate
-      const shares = Math.floor(allocatedAmountInStockCurrency / stock.current_price)
+      
+      // Determine if this is crypto
+      const isCrypto = stock.ticker.includes('-USD') || stock.ticker.includes('BTC') || stock.ticker.includes('ETH') || stock.ticker.includes('HODL');
+      
+      const shares = isCrypto 
+        ? allocatedAmountInStockCurrency / stock.current_price  // Allow fractional shares for crypto
+        : Math.floor(allocatedAmountInStockCurrency / stock.current_price); // Whole shares for traditional stocks
       
       if (stock.currency === 'USD') {
         const actualCost = shares * stock.current_price
@@ -756,6 +771,7 @@ const reallocatableFunds = computed(() => {
   // Find the cheapest stock that we can buy with remaining funds
   let cheapestEligiblePrice = Infinity
   let hasEligibleStock = false
+  let cheapestIsCrypto = false
   
   for (let i = 0; i < Math.min(props.stockPicks.length, 5); i++) {
     const stock = props.stockPicks[i]
@@ -767,7 +783,10 @@ const reallocatableFunds = computed(() => {
         : stock.current_price * getExchangeRate(stock.currency, 'USD')
       
       if (priceInUSD <= totalRemainingFundsValue) {
-        cheapestEligiblePrice = Math.min(cheapestEligiblePrice, priceInUSD)
+        if (priceInUSD < cheapestEligiblePrice) {
+          cheapestEligiblePrice = priceInUSD
+          cheapestIsCrypto = stock.ticker.includes('-USD') || stock.ticker.includes('BTC') || stock.ticker.includes('ETH') || stock.ticker.includes('HODL');
+        }
         hasEligibleStock = true
       }
     }
@@ -775,9 +794,14 @@ const reallocatableFunds = computed(() => {
   
   if (!hasEligibleStock) return 0
   
-  // Calculate how much we can reallocate by buying shares of the cheapest eligible stock
-  const maxShares = Math.floor(totalRemainingFundsValue / cheapestEligiblePrice)
-  return maxShares * cheapestEligiblePrice
+  // For crypto, we can use all remaining funds (fractional shares)
+  // For stocks, calculate how much we can reallocate by buying whole shares
+  if (cheapestIsCrypto) {
+    return totalRemainingFundsValue
+  } else {
+    const maxShares = Math.floor(totalRemainingFundsValue / cheapestEligiblePrice)
+    return maxShares * cheapestEligiblePrice
+  }
 })
 
 function initializeAllocations() {
@@ -873,8 +897,13 @@ function updateFromAmount(index: number) {
 }
 
 function updateFromShares(index: number) {
-  const shares = parseInt(editSharesValue.value) || 0
   const stock = props.stockPicks[index]
+  
+  // Determine if this is crypto
+  const isCrypto = stock?.ticker.includes('-USD') || stock?.ticker.includes('BTC') || stock?.ticker.includes('ETH') || stock?.ticker.includes('HODL');
+  
+  // Parse shares as float for crypto, integer for stocks
+  const shares = isCrypto ? parseFloat(editSharesValue.value) || 0 : parseInt(editSharesValue.value) || 0
   
   if (!stock?.current_price || stock.current_price <= 0) {
     alert('Cannot calculate amount: stock price not available')
@@ -886,7 +915,7 @@ function updateFromShares(index: number) {
   const costInUSD = costInStockCurrency * getExchangeRate(stock.currency, 'USD')
   
   if (costInUSD > form.starting_funds) {
-    alert(`Cost of ${shares} shares ($${costInUSD.toFixed(2)}) exceeds starting funds`)
+    alert(`Cost of ${formatShares(shares, stock.ticker)} shares ($${costInUSD.toFixed(2)}) exceeds starting funds`)
     return
   }
   
@@ -932,10 +961,22 @@ function reallocateRemainingFunds() {
   }
   
   // Calculate how many shares we can buy with ALL remaining funds
-  const maxAdditionalShares = Math.floor(remainingFunds / cheapestStock.priceInUSD)
-  const totalAdditionalCost = maxAdditionalShares * cheapestStock.priceInUSD
+  // Check if cheapest stock is crypto
+  const isCrypto = cheapestStock.stock.ticker.includes('-USD') || cheapestStock.stock.ticker.includes('BTC') || cheapestStock.stock.ticker.includes('ETH') || cheapestStock.stock.ticker.includes('HODL');
   
-  if (maxAdditionalShares === 0) {
+  let maxAdditionalShares, totalAdditionalCost
+  
+  if (isCrypto) {
+    // For crypto, we can buy fractional shares - use all remaining funds
+    totalAdditionalCost = remainingFunds
+    maxAdditionalShares = remainingFunds / cheapestStock.priceInUSD
+  } else {
+    // For stocks, calculate how many whole shares we can buy
+    maxAdditionalShares = Math.floor(remainingFunds / cheapestStock.priceInUSD)
+    totalAdditionalCost = maxAdditionalShares * cheapestStock.priceInUSD
+  }
+  
+  if (maxAdditionalShares === 0 || totalAdditionalCost <= 0.01) {
     alert('Remaining funds are insufficient to purchase additional shares')
     return
   }
@@ -1043,6 +1084,34 @@ async function updateSharesPreviews() {
   }
 }
 
+// Helper function to format price display based on asset type
+function formatPrice(price: number, ticker: string): string {
+  // Determine if this is crypto based on ticker pattern
+  const isCrypto = ticker.includes('-USD') || ticker.includes('BTC') || ticker.includes('ETH') || ticker.includes('HODL');
+  
+  if (isCrypto) {
+    // For crypto, show up to 4 decimal places to maintain precision for calculations
+    return price.toFixed(4);
+  } else {
+    // For traditional stocks, show 2 decimal places
+    return price.toFixed(2);
+  }
+}
+
+// Helper function to format shares display based on asset type
+function formatShares(shares: number, ticker: string, exchange?: string): string {
+  // Determine if this is crypto based on ticker pattern or exchange
+  const isCrypto = exchange === 'CRYPTO' || ticker.includes('-USD') || ticker.includes('BTC') || ticker.includes('ETH') || ticker.includes('HODL');
+  
+  if (isCrypto) {
+    // For crypto, show up to 8 decimal places, removing trailing zeros
+    return parseFloat(shares.toFixed(8)).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 8 });
+  } else {
+    // For traditional stocks, show whole numbers
+    return Math.floor(shares).toLocaleString('en-US');
+  }
+}
+
 function calculateShares(stock: StockPick, index: number) {
   // Use server-side preview if available
   const preview = sharesPreviews.value.find(p => p.ticker === stock.ticker)
@@ -1059,7 +1128,12 @@ function calculateShares(stock: StockPick, index: number) {
   const exchangeRate = getExchangeRate('USD', stock.currency)
   const allocatedAmountInStockCurrency = allocatedAmountUSD * exchangeRate
   
-  return Math.floor(allocatedAmountInStockCurrency / stock.current_price)
+  // Determine if this is crypto
+  const isCrypto = stock.ticker.includes('-USD') || stock.ticker.includes('BTC') || stock.ticker.includes('ETH') || stock.ticker.includes('HODL');
+  
+  return isCrypto 
+    ? allocatedAmountInStockCurrency / stock.current_price  // Allow fractional shares for crypto
+    : Math.floor(allocatedAmountInStockCurrency / stock.current_price); // Whole shares for traditional stocks
 }
 
 function calculateTotalEstimatedCost() {
@@ -1081,7 +1155,14 @@ function calculateTotalEstimatedCost() {
       const allocatedAmountUSD = (form.starting_funds * (form.allocations[i]?.percentage || 0)) / 100
       const exchangeRate = getExchangeRate('USD', stock.currency)
       const allocatedAmountInStockCurrency = allocatedAmountUSD * exchangeRate
-      const shares = Math.floor(allocatedAmountInStockCurrency / price)
+      
+      // Determine if this is crypto
+      const isCrypto = stock.ticker.includes('-USD') || stock.ticker.includes('BTC') || stock.ticker.includes('ETH') || stock.ticker.includes('HODL');
+      
+      const shares = isCrypto 
+        ? allocatedAmountInStockCurrency / price  // Allow fractional shares for crypto
+        : Math.floor(allocatedAmountInStockCurrency / price); // Whole shares for traditional stocks
+      
       const costInStockCurrency = shares * price
       const costInUSD = costInStockCurrency / exchangeRate
       total += costInUSD

@@ -26,7 +26,7 @@ class Position extends Model
     ];
 
     protected $casts = [
-        'quantity' => 'integer',
+        'quantity' => 'decimal:8',
         'average_cost_per_share' => 'decimal:4',
         'total_cost_basis' => 'decimal:4',
         'total_cost_basis_usd' => 'decimal:4',

@@ -151,6 +151,22 @@ class StockPicksController extends Controller
                 ];
             })
             ->toArray();
+
+        // CRITICAL: Check if user has existing orders and remaining cash
+        $user = Auth::user();
+        $startingFunds = 50000;
+        $totalCashSpent = \App\Models\Trade::where('user_id', $user->id)
+            ->where('side', 'buy')
+            ->sum('total_cost_usd');
+        $totalCashReceived = \App\Models\Trade::where('user_id', $user->id)
+            ->where('side', 'sell')
+            ->sum('total_cost_usd');
+        $remainingCash = $startingFunds - $totalCashSpent + $totalCashReceived;
+        
+        $hasExistingOrders = \App\Models\StockPick::where('user_id', $user->id)
+            ->where('buy_order_complete', true)
+            ->whereNotNull('purchase_date')
+            ->exists();
         
         return Inertia::render('StockPicks', [
             'asxTickers' => $asxTickers,
@@ -159,6 +175,9 @@ class StockPicksController extends Controller
             'nyseTickers' => $nyseTickers,
             'cryptoTickers' => $cryptoTickers,
             'currentPicks' => $currentPicks,
+            'remainingCash' => $remainingCash,
+            'hasExistingOrders' => $hasExistingOrders,
+            'canPurchase' => !$hasExistingOrders && $remainingCash > 0,
         ]);
     }
     

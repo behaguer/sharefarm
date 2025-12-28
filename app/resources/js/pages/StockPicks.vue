@@ -30,6 +30,9 @@ interface Props {
     nyseTickers: Ticker[];
     cryptoTickers: Ticker[];
     currentPicks: Ticker[];
+    remainingCash: number;
+    hasExistingOrders: boolean;
+    canPurchase: boolean;
 }
 
 const props = defineProps<Props>();
@@ -147,9 +150,11 @@ const hasPicksWithPrices = computed(() => {
     return selectedPicks.value.some(pick => pick.formatted_price);
 });
 
-// Check if user has complete set of 5 saved stocks
+// Check if user has complete set of 5 saved stocks AND can still make purchases
 const hasCompletePortfolio = computed(() => {
-    return selectedPicks.value.length === 5 && selectedPicks.value.length === props.currentPicks.length;
+    return selectedPicks.value.length === 5 && 
+           selectedPicks.value.length === props.currentPicks.length &&
+           props.canPurchase;
 });
 
 // Navigate to distribution page
@@ -157,22 +162,38 @@ const goToDistribution = () => {
     window.location.href = distribution().url;
 };
 
-// Get exchange badge color
-const getExchangeBadgeVariant = (exchange: string) => {
-    switch (exchange) {
-        case 'ASX':
-            return 'default';
-        case 'NZX':
-            return 'secondary';
-        case 'NASDAQ':
-            return 'outline';
-        case 'NYSE':
-            return 'destructive';
-        case 'CRYPTO':
-            return 'secondary';
-        default:
-            return 'default';
+// Exchange badge color configuration
+const exchangeStyles = {
+    ASX: {
+        variant: 'default' as const,
+        bgClass: 'bg-yellow-100 dark:bg-yellow-900',
+        textClass: 'text-yellow-800 dark:text-yellow-200'
+    },
+    NZX: {
+        variant: 'secondary' as const,
+        bgClass: 'bg-green-100 dark:bg-green-900',
+        textClass: 'text-green-800 dark:text-green-200'
+    },
+    NASDAQ: {
+        variant: 'outline' as const,
+        bgClass: 'bg-blue-100 dark:bg-blue-900',
+        textClass: 'text-blue-800 dark:text-blue-200'
+    },
+    NYSE: {
+        variant: 'secondary' as const,
+        bgClass: 'bg-white-100 dark:bg-white-900',
+        textClass: 'text-white-800 dark:text-white-200'
+    },
+    CRYPTO: {
+        variant: 'secondary' as const,
+        bgClass: 'bg-rose-100 dark:bg-rose-900',
+        textClass: 'text-rose-800 dark:text-rose-200'
     }
+};
+
+// Get exchange badge style configuration
+const getExchangeStyle = (exchange: string) => {
+    return exchangeStyles[exchange as keyof typeof exchangeStyles] || exchangeStyles.ASX;
 };
 </script>
 
@@ -187,9 +208,20 @@ const getExchangeBadgeVariant = (exchange: string) => {
                     <h1 class="text-3xl font-bold">Stock Picks</h1>
                     <p class="text-muted-foreground">
                         Select up to 5 tickers from ASX, NZX, NASDAQ, NYSE exchanges, and cryptocurrencies
+                        <span v-if="props.remainingCash > 0" class="block text-sm mt-1">
+                            💰 Available funds: ${{ props.remainingCash.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}
+                        </span>
                     </p>
                     <div v-if="selectedPicks.length > 0" class="mt-2 space-y-1">
-                        <div v-if="hasCompletePortfolio" class="flex items-center gap-1 text-sm text-green-600 dark:text-green-400 font-medium">
+                        <div v-if="!props.canPurchase && props.hasExistingOrders" class="flex items-center gap-1 text-sm text-red-600 dark:text-red-400 font-medium">
+                            <X class="h-4 w-4" />
+                            <span>❌ You already have active buy orders. Cannot create new orders until these are completed.</span>
+                        </div>
+                        <div v-else-if="!props.canPurchase && props.remainingCash <= 0" class="flex items-center gap-1 text-sm text-red-600 dark:text-red-400 font-medium">
+                            <X class="h-4 w-4" />
+                            <span>❌ Insufficient funds: You have ${{ props.remainingCash.toFixed(2) }} remaining. Cannot create new orders.</span>
+                        </div>
+                        <div v-else-if="hasCompletePortfolio" class="flex items-center gap-1 text-sm text-green-600 dark:text-green-400 font-medium">
                             <TrendingUp class="h-4 w-4" />
                             <span>✨ Portfolio complete! You can now set up your distribution strategy.</span>
                         </div>
@@ -228,7 +260,8 @@ const getExchangeBadgeVariant = (exchange: string) => {
                     <Button 
                         v-if="hasCompletePortfolio"
                         @click="goToDistribution"
-                        class="min-w-[150px] bg-green-600 hover:bg-green-700"
+                        :disabled="!props.canPurchase"
+                        class="min-w-[150px] bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
                     >
                         <ArrowRight class="h-4 w-4 mr-1" />
                         Go to Distribution
@@ -264,7 +297,14 @@ const getExchangeBadgeVariant = (exchange: string) => {
                                     <div class="flex-1">
                                         <div class="font-medium">{{ pick.display }}</div>
                                         <div class="flex items-center gap-2 mt-1">
-                                            <Badge :variant="getExchangeBadgeVariant(pick.exchange)" class="text-xs">
+                                            <Badge 
+                                                :variant="getExchangeStyle(pick.exchange).variant" 
+                                                :class="[
+                                                    'text-xs',
+                                                    getExchangeStyle(pick.exchange).bgClass,
+                                                    getExchangeStyle(pick.exchange).textClass
+                                                ]"
+                                            >
                                                 {{ pick.exchange }}
                                             </Badge>
                                             <div v-if="pick.formatted_price" class="text-sm font-medium text-green-600 dark:text-green-400">
@@ -323,23 +363,23 @@ const getExchangeBadgeVariant = (exchange: string) => {
                             <!-- Exchange Stats -->
                             <div class="flex flex-wrap gap-4 mb-4 text-sm text-muted-foreground">
                                 <div class="flex items-center gap-1">
-                                    <Badge variant="default" class="text-xs">ASX</Badge>
+                                    <Badge :variant="getExchangeStyle('ASX').variant" :class="['text-xs', getExchangeStyle('ASX').bgClass, getExchangeStyle('ASX').textClass]">ASX</Badge>
                                     {{ asxTickers.length }} tickers
                                 </div>
                                 <div class="flex items-center gap-1">
-                                    <Badge variant="secondary" class="text-xs">NZX</Badge>
+                                    <Badge :variant="getExchangeStyle('NZX').variant" :class="['text-xs', getExchangeStyle('NZX').bgClass, getExchangeStyle('NZX').textClass]">NZX</Badge>
                                     {{ nzxTickers.length }} tickers
                                 </div>
                                 <div class="flex items-center gap-1">
-                                    <Badge variant="outline" class="text-xs">NASDAQ</Badge>
+                                    <Badge :variant="getExchangeStyle('NASDAQ').variant" :class="['text-xs', getExchangeStyle('NASDAQ').bgClass, getExchangeStyle('NASDAQ').textClass]">NASDAQ</Badge>
                                     {{ nasdaqTickers.length }} tickers
                                 </div>
                                 <div class="flex items-center gap-1">
-                                    <Badge variant="destructive" class="text-xs">NYSE</Badge>
+                                    <Badge :variant="getExchangeStyle('NYSE').variant" :class="['text-xs', getExchangeStyle('NYSE').bgClass, getExchangeStyle('NYSE').textClass]">NYSE</Badge>
                                     {{ nyseTickers.length }} tickers
                                 </div>
                                 <div class="flex items-center gap-1">
-                                    <Badge variant="secondary" class="text-xs bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">CRYPTO</Badge>
+                                    <Badge :variant="getExchangeStyle('CRYPTO').variant" :class="['text-xs', getExchangeStyle('CRYPTO').bgClass, getExchangeStyle('CRYPTO').textClass]">CRYPTO</Badge>
                                     {{ cryptoTickers.length }} tickers
                                 </div>
                             </div>
@@ -366,7 +406,14 @@ const getExchangeBadgeVariant = (exchange: string) => {
                                     </div>
                                     
                                     <div class="flex items-center gap-2">
-                                        <Badge :variant="getExchangeBadgeVariant(ticker.exchange)" class="text-xs">
+                                        <Badge 
+                                            :variant="getExchangeStyle(ticker.exchange).variant" 
+                                            :class="[
+                                                'text-xs',
+                                                getExchangeStyle(ticker.exchange).bgClass,
+                                                getExchangeStyle(ticker.exchange).textClass
+                                            ]"
+                                        >
                                             {{ ticker.exchange }}
                                         </Badge>
                                         

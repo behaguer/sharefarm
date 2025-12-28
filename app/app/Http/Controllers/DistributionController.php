@@ -62,6 +62,21 @@ class DistributionController extends Controller
         // Calculate current allocations
         $allocations = $this->calculateAllocations($stockPicks, $startingFunds, $defaultAllocation);
         
+        // CRITICAL: Calculate user's remaining cash and check for existing orders
+        $totalCashSpent = Trade::where('user_id', $user->id)
+            ->where('side', 'buy')
+            ->sum('total_cost_usd');
+        $totalCashReceived = Trade::where('user_id', $user->id)
+            ->where('side', 'sell')
+            ->sum('total_cost_usd');
+        $remainingCash = $startingFunds - $totalCashSpent + $totalCashReceived;
+        
+        // Check for existing buy orders
+        $hasExistingOrders = StockPick::where('user_id', $user->id)
+            ->where('buy_order_complete', true)
+            ->whereNotNull('purchase_date')
+            ->exists();
+        
         // Create simple allocation structure for the frontend
         $simpleAllocations = [];
         foreach ($stockPicks as $index => $pick) {
@@ -77,7 +92,10 @@ class DistributionController extends Controller
             'startingFunds' => $startingFunds,
             'allocations' => $simpleAllocations,
             'detailedAllocations' => $allocations,
-            'totalAllocated' => array_sum(array_column($simpleAllocations, 'percentage'))
+            'totalAllocated' => array_sum(array_column($simpleAllocations, 'percentage')),
+            'remainingCash' => $remainingCash,
+            'hasExistingOrders' => $hasExistingOrders,
+            'canPurchase' => !$hasExistingOrders && $remainingCash > 0
         ]);
     }
 
@@ -158,7 +176,12 @@ class DistributionController extends Controller
                     $allocatedAmount = ($startingFunds * $percentage) / 100;
                     $conversionData = $this->convertCurrencyWithRate($allocatedAmount, 'USD', $pick->currency ?? 'USD');
                     $allocatedAmountInStockCurrency = $conversionData['amount'];
-                    $shares = floor($allocatedAmountInStockCurrency / $price);
+                    
+                    // Check if this is crypto
+                    $isCrypto = $pick->exchange === 'CRYPTO';
+                    $shares = $isCrypto 
+                        ? $allocatedAmountInStockCurrency / $price  // Allow fractional shares for crypto
+                        : floor($allocatedAmountInStockCurrency / $price); // Whole shares for traditional stocks
                 }
 
                 $previews[] = [
@@ -182,7 +205,15 @@ class DistributionController extends Controller
                 $adjustmentFactor = $startingFunds / $totalCost;
                 foreach ($previews as &$preview) {
                     if ($preview['shares'] > 0) {
-                        $preview['shares'] = floor($preview['shares'] * $adjustmentFactor);
+                        // Find the original stock pick to check if crypto
+                        $pick = $stockPicks->firstWhere('ticker', $preview['ticker']);
+                        $isCrypto = $pick && $pick->exchange === 'CRYPTO';
+                        
+                        if ($isCrypto) {
+                            $preview['shares'] = $preview['shares'] * $adjustmentFactor; // Keep fractional for crypto
+                        } else {
+                            $preview['shares'] = floor($preview['shares'] * $adjustmentFactor); // Floor for stocks
+                        }
                     }
                 }
             }
@@ -283,8 +314,16 @@ class DistributionController extends Controller
                     $allocatedAmountInStockCurrency = $conversionData['amount'];
                     $exchangeRate = $conversionData['rate'];
                     
-                    $shares = floor($allocatedAmountInStockCurrency / $priceInOriginalCurrency);
+                    $shares = $pick->exchange === 'CRYPTO' 
+                        ? $allocatedAmountInStockCurrency / $priceInOriginalCurrency  // Allow fractional shares for crypto
+                        : floor($allocatedAmountInStockCurrency / $priceInOriginalCurrency); // Traditional stocks must be whole shares
                     $costInStockCurrency = $shares * $priceInOriginalCurrency;
+                    
+                    // For crypto, round the cost calculation to 8 decimal places for precision
+                    if ($pick->exchange === 'CRYPTO') {
+                        $costInStockCurrency = round($costInStockCurrency, 8);
+                        $shares = round($shares, 8); // Round shares to 8 decimal places for crypto
+                    }
                     $costInUSD = $this->convertCurrency($costInStockCurrency, $stockCurrency, 'USD');
                     
                     // Debug shares calculation
@@ -303,6 +342,7 @@ class DistributionController extends Controller
                     $buyOrders[] = [
                         'ticker' => $pick->ticker,
                         'name' => $pick->name,
+                        'exchange' => $pick->exchange, // Add exchange info for frontend validation
                         'shares' => $shares,
                         'price_per_share' => $priceInOriginalCurrency,
                         'price_currency' => $stockCurrency,
@@ -325,6 +365,7 @@ class DistributionController extends Controller
                     $buyOrders[] = [
                         'ticker' => $pick->ticker,
                         'name' => $pick->name,
+                        'exchange' => $pick->exchange,
                         'shares' => 0,
                         'price_per_share' => 0,
                         'price_currency' => $pick->currency ?? 'USD',
@@ -363,7 +404,13 @@ class DistributionController extends Controller
                 foreach ($buyOrders as &$order) {
                     if ($order['shares'] > 0) {
                         $originalShares = $order['shares'];
-                        $adjustedShares = floor($order['shares'] * $adjustmentFactor);
+                        
+                        // Check if this is crypto
+                        $isCrypto = $order['exchange'] === 'CRYPTO';
+                        
+                        $adjustedShares = $isCrypto 
+                            ? $order['shares'] * $adjustmentFactor  // Keep fractional for crypto
+                            : floor($order['shares'] * $adjustmentFactor); // Floor for stocks
                         
                         // Recalculate costs with adjusted shares
                         $order['shares'] = $adjustedShares;
@@ -452,7 +499,14 @@ class DistributionController extends Controller
             $cost = 0;
             
             if ($pick['current_price'] > 0) {
-                $shares = floor($allocatedAmount / $pick['current_price']);
+                // Determine if this is crypto (assuming we have exchange info)
+                $exchange = $pick['exchange'] ?? '';
+                $isCrypto = $exchange === 'CRYPTO';
+                
+                $shares = $isCrypto 
+                    ? $allocatedAmount / $pick['current_price']  // Allow fractional shares for crypto
+                    : floor($allocatedAmount / $pick['current_price']); // Whole shares for traditional stocks
+                    
                 $cost = $shares * $pick['current_price'];
             }
 
@@ -519,7 +573,8 @@ class DistributionController extends Controller
         $request->validate([
             'buy_orders' => 'required|array',
             'buy_orders.*.ticker' => 'required|string',
-            'buy_orders.*.shares' => 'required|integer|min:1',
+            'buy_orders.*.shares' => 'required|numeric|min:0.00000001', // Allow fractional shares for crypto
+            'buy_orders.*.exchange' => 'sometimes|string|in:ASX,NZX,NASDAQ,NYSE,CRYPTO',
         ]);
 
         $buyOrders = $request->input('buy_orders');
@@ -528,12 +583,63 @@ class DistributionController extends Controller
         // CRITICAL: Calculate total purchase value upfront for validation
         $totalPurchaseValueUSD = array_sum(array_column($buyOrders, 'total_cost_usd'));
         
+        // CRITICAL: Calculate user's current available cash balance
+        $startingFunds = Setting::getValue('portfolio', 'starting_funds', 50000);
+        $totalCashSpent = Trade::where('user_id', $user->id)
+            ->where('side', 'buy')
+            ->sum('total_cost_usd');
+        $totalCashReceived = Trade::where('user_id', $user->id)
+            ->where('side', 'sell')
+            ->sum('total_cost_usd');
+        $remainingCash = $startingFunds - $totalCashSpent + $totalCashReceived;
+        
         \Log::info('🚨 PURCHASE CONFIRMATION: Starting purchase execution', [
             'user_id' => $user->id,
             'total_orders' => count($buyOrders),
             'total_value_usd' => $totalPurchaseValueUSD,
+            'starting_funds' => $startingFunds,
+            'total_cash_spent' => $totalCashSpent,
+            'remaining_cash' => $remainingCash,
             'purchase_date' => $purchaseDate->format('Y-m-d H:i:s')
         ]);
+        
+        // CRITICAL: Prevent purchases exceeding available cash balance
+        if ($totalPurchaseValueUSD > $remainingCash) {
+            \Log::error('🚨 PURCHASE BLOCKED: Insufficient funds', [
+                'total_purchase_value_usd' => $totalPurchaseValueUSD,
+                'remaining_cash' => $remainingCash,
+                'shortfall' => $totalPurchaseValueUSD - $remainingCash,
+                'user_id' => $user->id
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'error' => 'Insufficient funds: You have $' . number_format($remainingCash, 2) . ' available, but this purchase requires $' . number_format($totalPurchaseValueUSD, 2),
+                'remaining_cash' => $remainingCash,
+                'purchase_amount' => $totalPurchaseValueUSD,
+                'shortfall' => $totalPurchaseValueUSD - $remainingCash
+            ], 400);
+        }
+        
+        // CRITICAL: Check for existing active buy orders to prevent duplicates
+        $existingActiveOrders = StockPick::where('user_id', $user->id)
+            ->where('buy_order_complete', true)
+            ->whereNotNull('purchase_date')
+            ->count();
+            
+        if ($existingActiveOrders > 0) {
+            \Log::warning('🚨 PURCHASE BLOCKED: User already has active buy orders', [
+                'user_id' => $user->id,
+                'existing_active_orders' => $existingActiveOrders,
+                'attempted_purchase_value' => $totalPurchaseValueUSD
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'error' => 'You already have active buy orders. Please wait for them to complete or contact support to reset your portfolio.',
+                'existing_orders' => $existingActiveOrders
+            ], 400);
+        }
         
         // Prevent execution of suspiciously large orders
         if ($totalPurchaseValueUSD > 100000) {
