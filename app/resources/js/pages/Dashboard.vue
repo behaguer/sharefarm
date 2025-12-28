@@ -136,7 +136,9 @@ const totalValue = computed(() => {
 
 const totalShares = computed(() => {
   return purchasedStocks.value.reduce((sum, pick) => {
-    return sum + (pick.quantity || 0)
+    // Convert quantity to number to ensure proper addition (not concatenation)
+    const quantity = typeof pick.quantity === 'string' ? parseFloat(pick.quantity) : (pick.quantity || 0);
+    return sum + quantity;
   }, 0)
 })
 
@@ -444,7 +446,7 @@ async function refreshPositions() {
                         <div>
                             <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Total Shares</p>
                             <p class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                                {{ totalShares.toLocaleString() }}
+                                {{ totalShares.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 8 }) }}
                             </p>
                         </div>
                         <TrendingUp class="h-8 w-8 text-blue-600" />
