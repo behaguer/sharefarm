@@ -1,7 +1,24 @@
 # Stock Picks System - How It Works
 
 ## Overview
-The Stock Picks feature allows users to select up to 5 stock tickers from 10,000+ available stocks across ASX, NZX, NASDAQ, and NYSE exchanges, with real-time price integration using your existing Python ShareData system.
+The Stock Picks feature allows users to select up to 5 tickers from 10,000+ available stocks across ASX, NZX, NASDAQ, NYSE exchanges, **plus popular cryptocurrencies**, with real-time price integration using your existing Python ShareData system.
+
+## 🚀 New: Cryptocurrency Support
+
+**Available Cryptocurrencies:**
+- **Bitcoin (BTC-USD)** - $87,789.55
+- **Ethereum (ETH-USD)** - $2,941.29  
+- **Cardano (ADA-USD)**
+- **Solana (SOL-USD)**
+- **Polygon (MATIC-USD)**
+- **Dogecoin (DOGE-USD)**
+- **And 40+ more popular coins**
+
+**How it works:**
+- Crypto prices fetched from Yahoo Finance (same as stocks)
+- Real-time USD pricing with robust ticker variant handling
+- Stored in same database with same caching benefits
+- Searchable alongside stocks in the same interface
 
 ## How Price Fetching Works
 
@@ -59,7 +76,13 @@ php artisan stocks:fetch-prices --ticker=AAPL --days=30
 # Fetch Australian stock
 php artisan stocks:fetch-prices --ticker=CSL.AX --days=30
 
-# Fetch Todays Closing prices
+# Fetch Cryptocurrency  
+php artisan stocks:fetch-prices --ticker=BTC-USD --days=30
+
+# Fetch multiple cryptos
+php artisan stocks:fetch-prices --ticker=BTC-USD,ETH-USD,ADA-USD --days=7
+
+# Fetch Todays Closing prices (includes crypto)
 php artisan stocks:fetch-prices --today
 ```
 
@@ -70,6 +93,9 @@ php artisan test:stock-price AAPL NASDAQ
 
 # Test ASX ticker
 php artisan test:stock-price XRO ASX
+
+# Test Crypto ticker
+php artisan test:stock-price BTC-USD CRYPTO
 ```
 
 ### Check Database Status:
@@ -90,14 +116,19 @@ php artisan exchange-rates:fetch --currencies=AUD,NZD
 2. ✅ System finds price in database instantly
 3. Shows: `AAPL - $271.49 USD - Updated 2 days ago`
 
-### Scenario 2: Select GOOG (not cached)  
+### Scenario 2: Select BTC-USD (crypto)  
+1. User selects `BTC-USD` from crypto section
+2. ✅ System fetches current price: `BTC-USD - $87,789.55 USD - Updated just now`
+3. User can now track Bitcoin alongside stocks
+
+### Scenario 3: Select GOOG (not cached)  
 1. User selects `GOOG` from search
 2. ⚠️ System shows: `GOOG - Not cached - Click "Refresh Prices"`
 3. User clicks "Refresh Prices" button
 4. 🔄 System shows: `Fetching latest prices from external sources...`
 5. ✅ After 3 seconds: `GOOG - $178.32 USD - Updated just now`
 
-### Scenario 3: Select GOOG again (now cached)
+### Scenario 4: Select GOOG again (now cached)
 1. User selects `GOOG` again later
 2. ✅ System finds cached price instantly  
 3. Shows: `GOOG - $178.32 USD - Updated 5 minutes ago`
@@ -109,6 +140,15 @@ php artisan exchange-rates:fetch --currencies=AUD,NZD
 - **📊 Always Fresh**: Can refresh any ticker on-demand
 - **🔄 Persistent**: Once fetched, data stays available
 - **🛡️ Reliable**: Uses your existing ShareData infrastructure
+- **🪙 Multi-Asset**: Mix stocks and crypto in the same portfolio
+- **🌍 Global**: ASX, NZX, NASDAQ, NYSE, and Crypto markets
+
+## Mixed Portfolio Example
+
+Your portfolio can now include:
+- **Traditional Stocks**: `AAPL ($271.49)`, `GOOGL ($313.51)`, `CSL.AX (A$171.48)`
+- **Cryptocurrencies**: `BTC-USD ($87,789.55)`, `ETH-USD ($2,941.29)`
+- **All tracked together** with unified performance metrics
 
 ## Portfolio Price Management
 

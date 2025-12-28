@@ -60,8 +60,74 @@ class PhpStockPriceService
      */
     private function fetchFromYahooFinanceAPI(string $ticker): ?array
     {
+        // Try multiple ticker formats automatically instead of manual mapping
+        $tickerVariants = $this->generateTickerVariants($ticker);
+        
+        $lastException = null;
+        
+        foreach ($tickerVariants as $variant) {
+            try {
+                Log::info("Trying Yahoo Finance with ticker variant", [
+                    'original_ticker' => $ticker,
+                    'variant' => $variant
+                ]);
+                
+                $result = $this->fetchFromYahooFinanceWithTicker($variant);
+                if ($result) {
+                    Log::info("Successfully fetched with variant: {$variant}");
+                    return $result;
+                }
+            } catch (\Exception $e) {
+                $lastException = $e;
+                Log::debug("Failed with variant {$variant}: " . $e->getMessage());
+                continue;
+            }
+        }
+        
+        // If all variants failed, throw the last exception
+        if ($lastException) {
+            throw $lastException;
+        }
+        
+        throw new \Exception("No valid ticker format found for {$ticker}");
+    }
+    
+    /**
+     * Generate common ticker format variants for APIs
+     */
+    private function generateTickerVariants(string $ticker): array
+    {
+        $variants = [$ticker]; // Always try original first
+        
+        // Convert dots to dashes (common for Yahoo Finance with class shares)
+        if (str_contains($ticker, '.')) {
+            $dashVersion = str_replace('.', '-', $ticker);
+            $variants[] = $dashVersion;
+        }
+        
+        // Convert dashes to dots (reverse transformation)
+        if (str_contains($ticker, '-')) {
+            $dotVersion = str_replace('-', '.', $ticker);
+            $variants[] = $dotVersion;
+        }
+        
+        // For exchange suffixes that might be missing/wrong
+        if (!str_contains($ticker, '.') && !str_contains($ticker, '-')) {
+            // Could be a plain ticker that needs exchange suffix
+            // This could be enhanced based on known exchange patterns
+        }
+        
+        // Remove duplicates while preserving order
+        return array_unique($variants);
+    }
+    
+    /**
+     * Actual Yahoo Finance API call with a specific ticker format
+     */
+    private function fetchFromYahooFinanceWithTicker(string $apiTicker): ?array
+    {
         // Get both current quote and historical data for more complete information
-        $quoteUrl = "https://query1.finance.yahoo.com/v8/finance/chart/{$ticker}?range=1d&interval=1d&includePrePost=true";
+        $quoteUrl = "https://query1.finance.yahoo.com/v8/finance/chart/{$apiTicker}?range=1d&interval=1d&includePrePost=true";
         
         $response = Http::timeout(10)
             ->withHeaders([

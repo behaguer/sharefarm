@@ -22,11 +22,13 @@ class StockPicksController extends Controller
         $nzxTickersPath = base_path('../ShareData/tickers/_nzx_tickers.txt');
         $nasdaqTickersPath = base_path('../ShareData/tickers/_nasdaq_tickers.txt');
         $nyseTickersPath = base_path('../ShareData/tickers/_nyse_tickers.txt');
+        $cryptoTickersPath = base_path('../ShareData/tickers/_crypto_tickers.txt');
         
         $asxTickers = [];
         $nzxTickers = [];
         $nasdaqTickers = [];
         $nyseTickers = [];
+        $cryptoTickers = [];
         
         // Read ASX tickers if file exists
         if (file_exists($asxTickersPath)) {
@@ -85,6 +87,34 @@ class StockPicksController extends Controller
             })->values()->toArray();
         }
         
+        // Read Crypto tickers if file exists
+        if (file_exists($cryptoTickersPath)) {
+            $cryptoTickersRaw = array_map('trim', file($cryptoTickersPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+            $cryptoTickers = collect($cryptoTickersRaw)->map(function ($ticker) {
+                // Handle both formats: BTC-USD and HODL (some cryptos don't have -USD suffix)
+                if (str_contains($ticker, '-')) {
+                    // Format: BTC-USD, ETH-USD, etc.
+                    $parts = explode('-', $ticker);
+                    $baseSymbol = $parts[0];
+                    $currency = strtoupper($parts[1] ?? 'USD');
+                    return [
+                        'symbol' => $ticker, // Full ticker for API calls (BTC-USD)
+                        'display' => $ticker, // Show full ticker in UI
+                        'exchange' => 'CRYPTO',
+                        'name' => $baseSymbol . ' (' . $currency . ')' // BTC (USD)
+                    ];
+                } else {
+                    // Format: HODL, etc. (standalone crypto tickers)
+                    return [
+                        'symbol' => $ticker, // Ticker for API calls (HODL)
+                        'display' => $ticker, // Show ticker in UI
+                        'exchange' => 'CRYPTO',
+                        'name' => $ticker . ' (USD)' // HODL (USD) - assume USD pricing
+                    ];
+                }
+            })->values()->toArray();
+        }
+
         // Get user's current picks from database
         $priceService = new StockPriceService();
         $currentPicks = Auth::user()->activeStockPicks()
@@ -127,6 +157,7 @@ class StockPicksController extends Controller
             'nzxTickers' => $nzxTickers,
             'nasdaqTickers' => $nasdaqTickers,
             'nyseTickers' => $nyseTickers,
+            'cryptoTickers' => $cryptoTickers,
             'currentPicks' => $currentPicks,
         ]);
     }
@@ -136,7 +167,7 @@ class StockPicksController extends Controller
         $validated = $request->validate([
             'picks' => 'required|array|max:5',
             'picks.*.symbol' => 'required|string',
-            'picks.*.exchange' => 'required|string|in:ASX,NZX,NASDAQ,NYSE',
+            'picks.*.exchange' => 'required|string|in:ASX,NZX,NASDAQ,NYSE,CRYPTO',
             'picks.*.display' => 'required|string',
             'refresh_prices' => 'boolean',
         ]);
@@ -224,17 +255,23 @@ class StockPicksController extends Controller
         // Fetch prices if needed
         if (!empty($tickersToRefresh)) {
             $this->refreshPricesDirectly($tickersToRefresh);
+            
+            // For refresh operations, we need to return fresh data with updated prices
+            if ($isRefresh) {
+                // Return to the index method to get fresh data with updated prices
+                return $this->index();
+            }
         }
-        
+
         // Determine success message
         if ($isRefresh) {
-            $message = 'Stock picks saved with real-time prices!';
+            $message = 'Asset picks saved with real-time prices!';
         } elseif (!empty($picksNeedingPrices)) {
-            $message = 'Stock picks saved and missing prices fetched!';
+            $message = 'Asset picks saved and missing prices fetched!';
         } else {
-            $message = 'Stock picks saved successfully!';
+            $message = 'Asset picks saved successfully!';
         }
-        
+
         return redirect()->back()->with('success', $message);
     }
     
@@ -247,6 +284,7 @@ class StockPicksController extends Controller
             'ASX' => 'AUD',
             'NZX' => 'NZD',
             'NASDAQ', 'NYSE' => 'USD',
+            'CRYPTO' => 'USD', // Most crypto prices are in USD
             default => 'USD',
         };
     }
@@ -287,11 +325,14 @@ class StockPicksController extends Controller
 
         // Build comma-separated ticker list with proper formatting
         $tickerList = collect($createdPicks)->map(function ($pickData) {
+            $ticker = $pickData['ticker'];
+            
             return match ($pickData['exchange']) {
-                'ASX' => $pickData['ticker'] . '.AX',
-                'NZX' => str_contains($pickData['ticker'], '.NZ') ? $pickData['ticker'] : $pickData['ticker'] . '.NZ',
-                'NASDAQ', 'NYSE' => $pickData['ticker'],
-                default => $pickData['ticker'],
+                'ASX' => $ticker . '.AX',
+                'NZX' => str_contains($ticker, '.NZ') ? $ticker : $ticker . '.NZ',
+                'NASDAQ', 'NYSE' => $ticker, // Handle special tickers with dots (like BRK.B) - kept as-is
+                'CRYPTO' => $ticker, // Crypto tickers already formatted (BTC-USD, ETH-USD, etc.)
+                default => $ticker,
             };
         })->join(',');
 
@@ -352,12 +393,21 @@ class StockPicksController extends Controller
 
             // Now update each stock pick with prices from stock_prices table
             foreach ($createdPicks as $pickData) {
+                $ticker = $pickData['ticker'];
+                
                 $formattedTicker = match ($pickData['exchange']) {
-                    'ASX' => $pickData['ticker'] . '.AX',
-                    'NZX' => str_contains($pickData['ticker'], '.NZ') ? $pickData['ticker'] : $pickData['ticker'] . '.NZ',
-                    'NASDAQ', 'NYSE' => $pickData['ticker'],
-                    default => $pickData['ticker'],
+                    'ASX' => $ticker . '.AX',
+                    'NZX' => str_contains($ticker, '.NZ') ? $ticker : $ticker . '.NZ',
+                    'NASDAQ', 'NYSE' => $ticker, // For database lookups, use the ticker as-is for special cases like BRK.B
+                    'CRYPTO' => $ticker, // Crypto tickers stored as-is (BTC-USD, ETH-USD, etc.)
+                    default => $ticker,
                 };
+
+                Log::info("Looking up price for ticker", [
+                    'original_ticker' => $ticker,
+                    'formatted_ticker' => $formattedTicker,
+                    'exchange' => $pickData['exchange']
+                ]);
 
                 // Get the price from database
                 $latestPrice = DB::table('stock_prices')

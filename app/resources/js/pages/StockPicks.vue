@@ -15,7 +15,7 @@ import { computed, ref } from 'vue';
 interface Ticker {
     symbol: string;
     display: string;
-    exchange: 'ASX' | 'NZX' | 'NASDAQ' | 'NYSE';
+    exchange: 'ASX' | 'NZX' | 'NASDAQ' | 'NYSE' | 'CRYPTO';
     name: string;
     price?: number;
     currency?: string;
@@ -28,6 +28,7 @@ interface Props {
     nzxTickers: Ticker[];
     nasdaqTickers: Ticker[];
     nyseTickers: Ticker[];
+    cryptoTickers: Ticker[];
     currentPicks: Ticker[];
 }
 
@@ -54,7 +55,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 // Combine all tickers for searching
-const allTickers = computed(() => [...props.asxTickers, ...props.nzxTickers, ...props.nasdaqTickers, ...props.nyseTickers]);
+const allTickers = computed(() => [...props.asxTickers, ...props.nzxTickers, ...props.nasdaqTickers, ...props.nyseTickers, ...props.cryptoTickers]);
 
 // Filter tickers based on search query
 const filteredTickers = computed(() => {
@@ -167,6 +168,8 @@ const getExchangeBadgeVariant = (exchange: string) => {
             return 'outline';
         case 'NYSE':
             return 'destructive';
+        case 'CRYPTO':
+            return 'secondary';
         default:
             return 'default';
     }
@@ -183,7 +186,7 @@ const getExchangeBadgeVariant = (exchange: string) => {
                 <div>
                     <h1 class="text-3xl font-bold">Stock Picks</h1>
                     <p class="text-muted-foreground">
-                        Select up to 5 stock tickers from ASX, NZX, NASDAQ, and NYSE exchanges
+                        Select up to 5 tickers from ASX, NZX, NASDAQ, NYSE exchanges, and cryptocurrencies
                     </p>
                     <div v-if="selectedPicks.length > 0" class="mt-2 space-y-1">
                         <div v-if="hasCompletePortfolio" class="flex items-center gap-1 text-sm text-green-600 dark:text-green-400 font-medium">
@@ -243,12 +246,12 @@ const getExchangeBadgeVariant = (exchange: string) => {
                                 Your Picks
                             </CardTitle>
                             <CardDescription>
-                                {{ selectedPicks.length }}/5 stocks selected
+                                {{ selectedPicks.length }}/5 assets selected
                             </CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-3">
                             <div v-if="selectedPicks.length === 0" class="text-center py-8 text-muted-foreground">
-                                No stocks selected yet
+                                No assets selected yet
                             </div>
                             
                             <div
@@ -268,7 +271,7 @@ const getExchangeBadgeVariant = (exchange: string) => {
                                                 {{ pick.formatted_price }}
                                             </div>
                                             <div v-else class="text-sm font-medium text-amber-600 dark:text-amber-400">
-                                                Not in cache
+                                                No price data
                                             </div>
                                         </div>
                                         <div v-if="pick.price_updated_at" class="text-xs text-muted-foreground mt-1">
@@ -291,7 +294,7 @@ const getExchangeBadgeVariant = (exchange: string) => {
                             
                             <div v-if="selectedPicks.length > 0 && selectedPicks.length < 5" 
                                  class="text-sm text-muted-foreground text-center pt-2">
-                                You can select {{ 5 - selectedPicks.length }} more {{ selectedPicks.length === 4 ? 'stock' : 'stocks' }}
+                                You can select {{ 5 - selectedPicks.length }} more {{ selectedPicks.length === 4 ? 'asset' : 'assets' }}
                             </div>
                         </CardContent>
                     </Card>
@@ -301,9 +304,9 @@ const getExchangeBadgeVariant = (exchange: string) => {
                 <div class="lg:col-span-2">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Available Stocks</CardTitle>
+                            <CardTitle>Available Assets</CardTitle>
                             <CardDescription>
-                                Search and select from {{ allTickers.length }} available tickers
+                                Search and select from {{ allTickers.length }} available stocks and crypto tickers
                             </CardDescription>
                             
                             <!-- Search -->
@@ -311,7 +314,7 @@ const getExchangeBadgeVariant = (exchange: string) => {
                                 <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     v-model="searchQuery"
-                                    placeholder="Search tickers (e.g., AAPL, CBA, AIR)..."
+                                    placeholder="Search tickers (e.g., AAPL, CBA, AIR, BTC-USD, HODL)..."
                                     class="pl-9"
                                 />
                             </div>
@@ -334,6 +337,10 @@ const getExchangeBadgeVariant = (exchange: string) => {
                                 <div class="flex items-center gap-1">
                                     <Badge variant="destructive" class="text-xs">NYSE</Badge>
                                     {{ nyseTickers.length }} tickers
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <Badge variant="secondary" class="text-xs bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">CRYPTO</Badge>
+                                    {{ cryptoTickers.length }} tickers
                                 </div>
                             </div>
                             
