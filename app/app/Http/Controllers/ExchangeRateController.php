@@ -109,6 +109,63 @@ class ExchangeRateController extends Controller
     }
     
     /**
+     * Get simple exchange rates for frontend currency conversion
+     */
+    public function getSimpleRates(Request $request)
+    {
+        try {
+            $rates = [
+                'USD' => 1.0
+            ];
+            
+            $today = Carbon::today();
+            $currencies = ['AUD', 'NZD'];
+            $missingCurrencies = [];
+            
+            // Check database for each currency
+            foreach ($currencies as $currency) {
+                $exchangeRate = ExchangeRate::forCurrency($currency)
+                    ->forDate($today)
+                    ->first();
+                    
+                if ($exchangeRate) {
+                    $rates[$currency] = $exchangeRate->rate;
+                    Log::info("Using database rate for {$currency}: {$exchangeRate->rate}");
+                } else {
+                    $missingCurrencies[] = $currency;
+                    Log::info("No database rate found for {$currency} on {$today->toDateString()}");
+                }
+            }
+            
+            // Fetch missing rates from API
+            if (!empty($missingCurrencies)) {
+                Log::info("Fetching missing currencies from API: " . implode(', ', $missingCurrencies));
+                $fetchedRates = $this->fetchAndStoreRates($missingCurrencies, $today);
+                
+                foreach ($fetchedRates as $currency => $rate) {
+                    $rates[$currency] = $rate;
+                }
+            }
+            
+            return response()->json([
+                'success' => true,
+                'rates' => $rates,
+                'updated_at' => now()->toISOString()
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Simple exchange rates fetch error: ' . $e->getMessage());
+            
+            return response()->json([
+                'success' => false,
+                'rates' => ['USD' => 1.0],
+                'error' => 'Could not fetch exchange rates: ' . $e->getMessage(),
+                'updated_at' => now()->toISOString()
+            ]);
+        }
+    }
+    
+    /**
      * Calculate conversion rate between two currencies
      */
     private function getConversionRate($from, $to)
@@ -282,5 +339,62 @@ class ExchangeRateController extends Controller
         ];
         
         return $names[$currency] ?? $currency;
+    }
+    
+    /**
+     * Fetch rates from API and store in database
+     */
+    private function fetchAndStoreRates($currencies, $date)
+    {
+        $rates = [];
+        
+        try {
+            Log::info("Fetching exchange rates from API for: " . implode(', ', $currencies));
+            
+            $response = Http::timeout(10)->get('https://api.exchangerate-api.com/v4/latest/USD');
+            
+            if ($response->successful()) {
+                $data = $response->json();
+                Log::info("API response received successfully");
+                
+                foreach ($currencies as $currency) {
+                    if (isset($data['rates'][$currency])) {
+                        $usdToForeign = $data['rates'][$currency];
+                        $foreignToUsd = 1 / $usdToForeign;
+                        
+                        // Store in database
+                        ExchangeRate::updateOrCreate(
+                            [
+                                'currency' => $currency,
+                                'date' => $date->toDateString()
+                            ],
+                            [
+                                'rate' => $foreignToUsd,
+                                'inverse_rate' => $usdToForeign,
+                                'source' => 'api_auto',
+                                'metadata' => [
+                                    'fetched_at' => now()->toISOString(),
+                                    'api_source' => 'exchangerate-api.com',
+                                    'auto_fetch' => true
+                                ]
+                            ]
+                        );
+                        
+                        $rates[$currency] = $foreignToUsd;
+                        Log::info("Successfully fetched and stored rate for {$currency}: {$foreignToUsd} (1 {$currency} = {$foreignToUsd} USD)");
+                    } else {
+                        Log::warning("Rate not found in API response for currency: {$currency}");
+                    }
+                }
+            } else {
+                Log::error("API request failed with status: " . $response->status());
+                throw new \Exception("Exchange rate API request failed");
+            }
+        } catch (\Exception $e) {
+            Log::error("Error fetching exchange rates: " . $e->getMessage());
+            throw $e;
+        }
+        
+        return $rates;
     }
 }

@@ -47,13 +47,18 @@ const stockChartData30d = ref<Record<string, any>>({})
 // Dynamic exchange rates - fetched from database/API
 const exchangeRates = ref<Record<string, number>>({
   'USD': 1.0,
-  'AUD': 1/1.55, // Fallback values
-  'NZD': 1/1.75,
 })
 
 // Currency conversion function
 function convertToUSD(amount: number, fromCurrency: string): number {
-  const rate = exchangeRates.value[fromCurrency as keyof typeof exchangeRates.value] || 1.0
+  if (fromCurrency === 'USD') return amount
+  
+  const rate = exchangeRates.value[fromCurrency as keyof typeof exchangeRates.value]
+  if (!rate) {
+    console.warn(`No exchange rate available for ${fromCurrency}, using amount as-is`)
+    return amount
+  }
+  
   console.log(`Converting ${amount} ${fromCurrency} to USD using rate ${rate} = ${(amount * rate).toFixed(2)} USD`)
   return amount * rate
 }
@@ -75,20 +80,20 @@ const totalValue = computed(() => {
   console.log('Purchased stocks:', purchasedStocks.value.length)
   
   const investedTotal = purchasedStocks.value.reduce((sum, position) => {
-    // Use cost basis (what was actually paid) instead of current market price for portfolio value
-    const costBasisUSD = position.total_cost_basis_usd || 0
+    // Use current market value instead of cost basis for portfolio value
+    const currentPrice = position.current_price || 0
     const shares = position.quantity || 0
-    const costPerShare = position.average_cost_per_share || 0
-    console.log(`${position.ticker}: ${shares} shares × $${costPerShare.toFixed(2)} ${position.cost_currency} (cost basis) = $${costBasisUSD.toFixed(2)} USD`)
-    return sum + costBasisUSD
+    const marketValueUSD = convertToUSD(currentPrice * shares, position.cost_currency || 'USD')
+    console.log(`${position.ticker}: ${shares} shares × $${currentPrice.toFixed(2)} ${position.cost_currency} (current price) = $${marketValueUSD.toFixed(2)} USD`)
+    return sum + marketValueUSD
   }, 0)
   
   const cash = remainingCash.value || 0
   const total = investedTotal + cash
   
-  console.log('INVESTED AMOUNT:', investedTotal.toFixed(2), 'USD')
+  console.log('CURRENT MARKET VALUE:', investedTotal.toFixed(2), 'USD')
   console.log('REMAINING CASH:', cash.toFixed(2), 'USD')
-  console.log('TOTAL PORTFOLIO VALUE (INVESTED + CASH):', total.toFixed(2), 'USD')
+  console.log('TOTAL PORTFOLIO VALUE (MARKET + CASH):', total.toFixed(2), 'USD')
   console.log('=== END CALCULATION ===')
   return total
 })
@@ -117,6 +122,9 @@ async function fetchDashboardData() {
   try {
     dashboardLoading.value = true
     
+    // Fetch exchange rates first
+    await fetchExchangeRates()
+    
     const response = await axios.get('/api/dashboard')
     
     if (response.data) {
@@ -132,6 +140,21 @@ async function fetchDashboardData() {
     console.error('Error fetching dashboard data:', error)
   } finally {
     dashboardLoading.value = false
+  }
+}
+
+// Fetch current exchange rates
+async function fetchExchangeRates() {
+  try {
+    const response = await axios.get('/api/simple-exchange-rates')
+    if (response.data && response.data.success) {
+      exchangeRates.value = response.data.rates
+      console.log('Exchange rates loaded:', exchangeRates.value)
+    }
+  } catch (error) {
+    console.error('Error fetching exchange rates:', error)
+    // Keep USD as 1.0 and let backend handle fallbacks
+    exchangeRates.value = { 'USD': 1.0 }
   }
 }
 
@@ -457,10 +480,10 @@ async function refreshPositions() {
                                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ pick.name }}</p>
                                         <div class="flex flex-col gap-1 mt-1">
                                             <p class="text-sm text-gray-600 dark:text-gray-300">
-                                                AVG Cost: ${{ ( pick.average_cost_per_share || 0).toFixed(2) }} {{ pick.cost_currency }}
+                                                Current Price: ${{ Number(pick.current_price || 0).toFixed(2) }} {{ pick.cost_currency }}
                                             </p>
                                             <p class="text-xs text-gray-500 dark:text-gray-400">
-                                                ${{ convertToUSD(( pick.average_cost_per_share || 0) * pick.quantity, pick.cost_currency || 'USD').toFixed(2) }} USD total
+                                                ${{ convertToUSD(Number(pick.current_price || 0) * pick.quantity, pick.cost_currency || 'USD').toFixed(2) }} USD current value
                                             </p>
                                         </div>
                                     </div>

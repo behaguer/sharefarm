@@ -61,6 +61,10 @@ class ExchangeRate extends Model
      */
     public static function getLatestRate($currency, $fallbackRate = null)
     {
+        if (strtoupper($currency) === 'USD') {
+            return 1.0;
+        }
+        
         $rate = static::forCurrency($currency)
             ->latest()
             ->first();
@@ -69,13 +73,9 @@ class ExchangeRate extends Model
             return $rate->rate;
         }
         
-        // Return fallback rates for known currencies
-        $fallbacks = [
-            'AUD' => 1/1.55, // 0.6451612903
-            'NZD' => 1/1.75, // 0.5714285714
-        ];
-        
-        return $fallbackRate ?? $fallbacks[strtoupper($currency)] ?? 1.0;
+        // No fallbacks - return null if no rate found
+        // The calling code should handle fetching from API
+        return $fallbackRate;
     }
     
     /**

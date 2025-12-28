@@ -1,10 +1,10 @@
 <template>
-  <AppLayout title="Portfolio Distribution">
+  <AppLayout title="Initial Portfolio Distribution">
     <div class="flex h-full flex-1 flex-col gap-6 p-6">
       <!-- Header -->
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="text-3xl font-bold">Portfolio Distribution</h1>
+          <h1 class="text-3xl font-bold">Initial Portfolio Distribution</h1>
           <p class="text-muted-foreground">
             Allocate your portfolio across your selected stocks with percentage-based distribution
           </p>
@@ -225,8 +225,8 @@
                 </span>
                 <span
                   :class="{
-                    'text-green-600': Math.abs(totalAllocation - 100) < 0.01 || (totalAllocation > 100 && totalAllocation <= 101),
-                    'text-yellow-600': totalAllocation < 100 && totalAllocation > 0,
+                    'text-green-600': Math.abs(totalAllocation - 100) < 0.02 || (totalAllocation > 98 && totalAllocation <= 101),
+                    'text-yellow-600': totalAllocation < 98 && totalAllocation > 0,
                     'text-red-600': totalAllocation > 101
                   }"
                   class="text-lg font-bold"
@@ -238,8 +238,8 @@
                 <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-600">
                   <div
                     :class="{
-                      'bg-green-600': Math.abs(totalAllocation - 100) < 0.01 || (totalAllocation > 100 && totalAllocation <= 101),
-                      'bg-yellow-600': totalAllocation < 100 && totalAllocation > 0,
+                      'bg-green-600': Math.abs(totalAllocation - 100) < 0.02 || (totalAllocation > 98 && totalAllocation <= 101),
+                      'bg-yellow-600': totalAllocation < 98 && totalAllocation > 0,
                       'bg-red-600': totalAllocation > 101
                     }"
                     class="h-2 rounded-full transition-all duration-300"
@@ -251,11 +251,11 @@
                 <span v-if="Math.abs(totalAllocation - 100) < 0.01" class="text-green-600">
                   ✓ Perfect allocation - ready to generate buy orders
                 </span>
-                <span v-else-if="totalAllocation > 100 && totalAllocation <= 101" class="text-green-600">
+                <span v-else-if="totalAllocation > 98 && totalAllocation <= 101" class="text-green-600">
                   ✓ Optimal allocation ({{ totalAllocation.toFixed(1) }}%) - maximizing fund utilization, ready for buy orders
                 </span>
-                <span v-else-if="totalAllocation < 100" class="text-yellow-600">
-                  ⚠ {{ (100 - totalAllocation).toFixed(1) }}% unallocated - buy orders will use less than starting funds
+                <span v-else-if="totalAllocation < 98" class="text-yellow-600">
+                  ⚠ {{ (100 - totalAllocation).toFixed(1) }}% unallocated - buy orders will use less than starting funds. Cash will be retained and contribute to your portfolio value.
                 </span>
                 <span v-else-if="totalAllocation > 101" class="text-red-600">
                   ✗ Over-allocated by {{ (totalAllocation - 100).toFixed(1) }}% - reduce allocations to generate buy orders
@@ -673,7 +673,38 @@ onMounted(() => {
 // })
 
 const totalAllocation = computed(() => {
-  return form.allocations.reduce((sum, allocation) => sum + (allocation.percentage || 0), 0)
+  // Calculate total allocated amount in USD based on actual allocations
+  const startingFunds = form.starting_funds
+  const allocations = form.allocations
+  
+  let totalAllocatedUSD = 0
+  
+  for (let i = 0; i < Math.min(props.stockPicks.length, 5); i++) {
+    const stock = props.stockPicks[i]
+    const allocation = allocations[i]
+    
+    if (stock && allocation && stock.current_price > 0 && allocation.percentage > 0) {
+      const allocatedAmount = (startingFunds * allocation.percentage) / 100
+      
+      // Calculate actual shares that will be purchased
+      const exchangeRate = getExchangeRate('USD', stock.currency)
+      const allocatedAmountInStockCurrency = allocatedAmount * exchangeRate
+      const shares = Math.floor(allocatedAmountInStockCurrency / stock.current_price)
+      
+      // Calculate actual cost in USD
+      if (stock.currency === 'USD') {
+        const actualCostUSD = shares * stock.current_price
+        totalAllocatedUSD += actualCostUSD
+      } else {
+        const actualCostInStockCurrency = shares * stock.current_price
+        const actualCostUSD = actualCostInStockCurrency * getExchangeRate(stock.currency, 'USD')
+        totalAllocatedUSD += actualCostUSD
+      }
+    }
+  }
+  
+  // Return percentage of starting funds actually allocated
+  return startingFunds > 0 ? (totalAllocatedUSD / startingFunds) * 100 : 0
 })
 
 const totalRemainingFunds = computed(() => {

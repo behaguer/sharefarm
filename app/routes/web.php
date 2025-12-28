@@ -63,6 +63,10 @@ Route::get('api/exchange-rates', [ExchangeRateController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('api.exchange-rates');
 
+Route::get('api/simple-exchange-rates', [ExchangeRateController::class, 'getSimpleRates'])
+    ->middleware(['auth', 'verified'])
+    ->name('api.simple-exchange-rates');
+
 Route::get('api/conversion-rates', [ExchangeRateController::class, 'getConversionRates'])
     ->middleware(['auth', 'verified'])
     ->name('api.conversion-rates');

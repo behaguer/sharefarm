@@ -52,17 +52,17 @@ class LeaderboardController extends Controller
                 $currentPrice = $latestPrice ? $latestPrice->close_price : $position->average_cost_per_share;
                 $marketValue = $position->quantity * $currentPrice;
 
-                // Use cost basis instead of market value to avoid incorrect price data
-                // TODO: Fix ticker mapping (TPG should be TPG.AX for Australian stocks)
-                $portfolioValue += $position->total_cost_basis_usd;
+                // Convert market value to USD using current exchange rates
+                $marketValueUSD = $this->convertToUSD($marketValue, $position->cost_currency);
+                $portfolioValue += $marketValueUSD;
                 $totalShares += $position->quantity;
 
                 $positions[] = [
                     'ticker' => $position->ticker,
                     'name' => $position->name,
                     'quantity' => $position->quantity,
-                    'current_price' => (float) $position->average_cost_per_share, // Use cost price until price data is fixed
-                    'market_value_usd' => $position->total_cost_basis_usd, // Use cost basis for accurate totals
+                    'current_price' => (float) $currentPrice,
+                    'market_value_usd' => $marketValueUSD,
                     'currency' => $position->cost_currency,
                 ];
             }
