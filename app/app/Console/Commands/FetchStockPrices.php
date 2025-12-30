@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Position;
 use App\Models\StockPick;
 use App\Models\StockPrice;
+use App\Services\PhpStockPriceService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
@@ -23,6 +24,14 @@ class FetchStockPrices extends Command
      * @var string
      */
     protected $description = 'Fetch stock price data for the last X days for all tickers in positions table, or today\'s prices for stock_picks with --today';
+
+    private PhpStockPriceService $stockPriceService;
+
+    public function __construct(PhpStockPriceService $stockPriceService)
+    {
+        parent::__construct();
+        $this->stockPriceService = $stockPriceService;
+    }
 
     /**
      * Execute the console command.
@@ -157,6 +166,42 @@ class FetchStockPrices extends Command
         // Determine the exchange and format ticker appropriately
         $apiTicker = $this->formatTickerForAPI($ticker, $stockPick);
         
+        // For single day requests, use the PhpStockPriceService which handles BRK.B properly
+        if ($days <= 1) {
+            $this->info("  → Using PhpStockPriceService for single day (includes BRK.B handling)...");
+            
+            $result = $this->stockPriceService->fetchStockPrice($apiTicker);
+            
+            if ($result && isset($result['price']) && $result['price'] > 0) {
+                $todayDate = now()->format('Y-m-d');
+                $currency = $result['currency'] ?? $this->determineCurrency($ticker, $stockPick);
+                
+                StockPrice::updateOrCreate(
+                    [
+                        'ticker' => $ticker,
+                        'date' => $todayDate
+                    ],
+                    [
+                        'price' => $result['price'],
+                        'close_price' => $result['price'],
+                        'open_price' => $result['open_price'] ?? $result['price'],
+                        'high_price' => $result['high_price'] ?? $result['price'],
+                        'low_price' => $result['low_price'] ?? $result['price'],
+                        'volume' => $result['volume'] ?? 0,
+                        'currency' => $currency,
+                    ]
+                );
+                
+                $this->line("  → Price: {$result['price']} {$currency} (via {$result['source']})");
+                return;
+            } else {
+                throw new \Exception("PhpStockPriceService returned no price data");
+            }
+        }
+        
+        // For multi-day historical requests, use the existing historical data logic
+        $this->info("  → Fetching {$days} days of historical data...");
+        
         // Calculate date range
         $endDate = now();
         $startDate = now()->subDays($days);
@@ -182,27 +227,21 @@ class FetchStockPrices extends Command
      */
     private function fetchTodayPrice($ticker)
     {
+        $this->info("  → Using PhpStockPriceService (includes BRK.B handling)...");
+        
         // Get the stock pick to determine the exchange
         $stockPick = StockPick::where('ticker', $ticker)->first();
         
         // Determine the exchange and format ticker appropriately
         $apiTicker = $this->formatTickerForAPI($ticker, $stockPick);
         
-        // For today's price, we only need the latest available data
-        $todayDate = now()->format('Y-m-d');
-        $yesterdayDate = now()->subDay()->format('Y-m-d');
+        // Use the existing PhpStockPriceService which handles BRK.B and other special cases
+        $result = $this->stockPriceService->fetchStockPrice($apiTicker);
         
-        // Try to fetch from Yahoo Finance API (most reliable for current prices)
-        $response = $this->fetchTodayFromYahooFinance($apiTicker);
-        
-        if (!$response) {
-            // Fallback to Alpha Vantage for current price
-            $response = $this->fetchTodayFromAlphaVantage($apiTicker);
-        }
-        
-        if ($response && isset($response['price']) && $response['price'] > 0) {
+        if ($result && isset($result['price']) && $result['price'] > 0) {
             // Store today's price data
-            $currency = $response['currency'] ?? $this->determineCurrency($ticker, $stockPick);
+            $todayDate = now()->format('Y-m-d');
+            $currency = $result['currency'] ?? $this->determineCurrency($ticker, $stockPick);
             
             StockPrice::updateOrCreate(
                 [
@@ -210,19 +249,19 @@ class FetchStockPrices extends Command
                     'date' => $todayDate
                 ],
                 [
-                    'price' => $response['price'],
-                    'close_price' => $response['price'],
-                    'open_price' => $response['open_price'] ?? $response['price'],
-                    'high_price' => $response['high_price'] ?? $response['price'],
-                    'low_price' => $response['low_price'] ?? $response['price'],
-                    'volume' => $response['volume'] ?? 0,
+                    'price' => $result['price'],
+                    'close_price' => $result['price'],
+                    'open_price' => $result['open_price'] ?? $result['price'],
+                    'high_price' => $result['high_price'] ?? $result['price'],
+                    'low_price' => $result['low_price'] ?? $result['price'],
+                    'volume' => $result['volume'] ?? 0,
                     'currency' => $currency,
                 ]
             );
             
-            $this->line("  → Price: {$response['price']} {$currency}");
+            $this->line("  → Price: {$result['price']} {$currency} (via {$result['source']})");
         } else {
-            throw new \Exception("No current price data available");
+            throw new \Exception("PhpStockPriceService returned no price data");
         }
     }
 
@@ -308,11 +347,58 @@ class FetchStockPrices extends Command
      */
     private function fetchFromYahooFinance($ticker, $startDate, $endDate)
     {
-        // Try Yahoo Finance v8 API first
-        $result = $this->fetchFromYahooV8($ticker, $startDate, $endDate);
-        if ($result) {
-            return $result;
+        // Try multiple ticker variants (handles BRK.B -> BRK-B conversion)
+        $tickerVariants = $this->generateTickerVariants($ticker);
+        
+        foreach ($tickerVariants as $variant) {
+            $this->line("  → Trying ticker variant: {$variant}");
+            
+            // Try Yahoo Finance v8 API first
+            $result = $this->fetchFromYahooV8($variant, $startDate, $endDate);
+            if ($result) {
+                $this->line("  → Success with variant: {$variant}");
+                return $result;
+            }
+            
+            // Try download endpoint as fallback for this variant
+            $result = $this->fetchFromYahooDownload($variant, $startDate, $endDate);
+            if ($result) {
+                $this->line("  → Success with variant: {$variant} (download endpoint)");
+                return $result;
+            }
         }
+        
+        return null;
+    }
+
+    /**
+     * Generate ticker variants (same logic as PhpStockPriceService)
+     */
+    private function generateTickerVariants(string $ticker): array
+    {
+        $variants = [$ticker]; // Always try original first
+        
+        // Convert dots to dashes (common for Yahoo Finance with class shares like BRK.B -> BRK-B)
+        if (str_contains($ticker, '.')) {
+            $dashVersion = str_replace('.', '-', $ticker);
+            $variants[] = $dashVersion;
+        }
+        
+        // Convert dashes to dots (reverse transformation)
+        if (str_contains($ticker, '-')) {
+            $dotVersion = str_replace('-', '.', $ticker);
+            $variants[] = $dotVersion;
+        }
+        
+        // Remove duplicates while preserving order
+        return array_unique($variants);
+    }
+
+    /**
+     * Fetch from Yahoo Finance Download endpoint
+     */
+    private function fetchFromYahooDownload($ticker, $startDate, $endDate)
+    {
         
         // Fallback to download endpoint with proper headers
         try {
@@ -452,52 +538,57 @@ class FetchStockPrices extends Command
      */
     private function fetchTodayFromYahooFinance($ticker)
     {
-        try {
-            $this->line("  → Yahoo Finance Current Price: Fetching...");
-            
-            // Use Yahoo Finance quote API for current price
-            $url = "https://query1.finance.yahoo.com/v8/finance/chart/{$ticker}";
-            
-            $response = Http::timeout(30)
-                ->withHeaders([
-                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-                ])
-                ->get($url, [
-                    'range' => '1d',
-                    'interval' => '1d'
-                ]);
+        // Try multiple ticker variants (handles BRK.B -> BRK-B conversion)
+        $tickerVariants = $this->generateTickerVariants($ticker);
+        
+        foreach ($tickerVariants as $variant) {
+            try {
+                $this->line("  → Yahoo Finance Current Price: Trying variant {$variant}...");
+                
+                // Use Yahoo Finance quote API for current price
+                $url = "https://query1.finance.yahoo.com/v8/finance/chart/{$variant}";
+                
+                $response = Http::timeout(30)
+                    ->withHeaders([
+                        'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                    ])
+                    ->get($url, [
+                        'range' => '1d',
+                        'interval' => '1d'
+                    ]);
 
-            if ($response->successful()) {
-                $data = $response->json();
-                
-                if (isset($data['chart']['result'][0]['meta'])) {
-                    $meta = $data['chart']['result'][0]['meta'];
+                if ($response->successful()) {
+                    $data = $response->json();
                     
-                    // Get current price from meta data
-                    $currentPrice = $meta['regularMarketPrice'] ?? null;
-                    
-                    if ($currentPrice && $currentPrice > 0) {
-                        $currency = $this->determineCurrency($ticker);
+                    if (isset($data['chart']['result'][0]['meta'])) {
+                        $meta = $data['chart']['result'][0]['meta'];
                         
-                        $this->line("  → Yahoo Finance Current Price: Success");
+                        // Get current price from meta data
+                        $currentPrice = $meta['regularMarketPrice'] ?? null;
                         
-                        return [
-                            'price' => (float) $currentPrice,
-                            'open_price' => (float) ($meta['regularMarketOpen'] ?? $currentPrice),
-                            'high_price' => (float) ($meta['regularMarketDayHigh'] ?? $currentPrice),
-                            'low_price' => (float) ($meta['regularMarketDayLow'] ?? $currentPrice),
-                            'volume' => (int) ($meta['regularMarketVolume'] ?? 0),
-                            'currency' => $currency
-                        ];
+                        if ($currentPrice && $currentPrice > 0) {
+                            $currency = $this->determineCurrency($ticker);
+                            
+                            $this->line("  → Yahoo Finance Current Price: Success with variant {$variant}");
+                            
+                            return [
+                                'price' => (float) $currentPrice,
+                                'open_price' => (float) ($meta['regularMarketOpen'] ?? $currentPrice),
+                                'high_price' => (float) ($meta['regularMarketDayHigh'] ?? $currentPrice),
+                                'low_price' => (float) ($meta['regularMarketDayLow'] ?? $currentPrice),
+                                'volume' => (int) ($meta['regularMarketVolume'] ?? 0),
+                                'currency' => $currency
+                            ];
+                        }
                     }
+                    
+                    $this->line("  → Yahoo Finance Current Price: No valid data with variant {$variant}");
+                } else {
+                    $this->line("  → Yahoo Finance Current Price: HTTP {$response->status()} with variant {$variant}");
                 }
-                
-                $this->line("  → Yahoo Finance Current Price: No valid data in response");
-            } else {
-                $this->line("  → Yahoo Finance Current Price: HTTP {$response->status()}");
+            } catch (\Exception $e) {
+                $this->line("  → Yahoo Finance Current Price: Error with variant {$variant} - " . $e->getMessage());
             }
-        } catch (\Exception $e) {
-            $this->line("  → Yahoo Finance Current Price: Error - " . $e->getMessage());
         }
         
         return null;
