@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\BuyOrdersController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DistributionController;
@@ -32,6 +33,10 @@ Route::get('leaderboard', [LeaderboardController::class, 'index'])
 Route::get('buy-orders', [BuyOrdersController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('buy-orders');
+
+Route::get('analysis', [AnalysisController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('analysis');
 
 Route::get('exchange-rates', function () {
     return Inertia::render('ExchangeRates');
