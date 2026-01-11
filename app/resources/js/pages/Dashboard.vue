@@ -151,6 +151,10 @@ const remainingCash = computed(() => {
   return dashboardData.value.summary.remaining_cash || 0
 })
 
+const isDevelopment = computed(() => {
+  return import.meta.env.DEV
+})
+
 function goToStockPicks() {
   router.visit(stockPicksRoute().url)
 }
@@ -369,7 +373,7 @@ async function refreshPositions() {
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <!-- Debug Section (only show in development) -->
-        <div v-if="import.meta.env.DEV" class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg dark:bg-yellow-900/20 dark:border-yellow-800">
+        <div v-if="isDevelopment" class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg dark:bg-yellow-900/20 dark:border-yellow-800">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-medium text-yellow-800 dark:text-yellow-200">Debug Tools</h3>
                 <button
