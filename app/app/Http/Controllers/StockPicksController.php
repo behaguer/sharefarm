@@ -18,11 +18,15 @@ class StockPicksController extends Controller
     public function index()
     {
         // Read tickers from the Python system
-        $asxTickersPath = base_path('../ShareData/tickers/_asx_tickers.txt');
-        $nzxTickersPath = base_path('../ShareData/tickers/_nzx_tickers.txt');
-        $nasdaqTickersPath = base_path('../ShareData/tickers/_nasdaq_tickers.txt');
-        $nyseTickersPath = base_path('../ShareData/tickers/_nyse_tickers.txt');
-        $cryptoTickersPath = base_path('../ShareData/tickers/_crypto_tickers.txt');
+        $tickersDirectory = is_dir('/ShareData/tickers')
+            ? '/ShareData/tickers'
+            : base_path('../ShareData/tickers');
+
+        $asxTickersPath = $tickersDirectory . '/_asx_tickers.txt';
+        $nzxTickersPath = $tickersDirectory . '/_nzx_tickers.txt';
+        $nasdaqTickersPath = $tickersDirectory . '/_nasdaq_tickers.txt';
+        $nyseTickersPath = $tickersDirectory . '/_nyse_tickers.txt';
+        $cryptoTickersPath = $tickersDirectory . '/_crypto_tickers.txt';
         
         $asxTickers = [];
         $nzxTickers = [];
@@ -31,7 +35,7 @@ class StockPicksController extends Controller
         $cryptoTickers = [];
         
         // Read ASX tickers if file exists
-        if (file_exists($asxTickersPath)) {
+        if (is_readable($asxTickersPath)) {
             $asxTickers = array_map('trim', file($asxTickersPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
             // Format ASX tickers with exchange and create display format
             $asxTickers = collect($asxTickers)->map(function ($ticker) {
@@ -45,7 +49,7 @@ class StockPicksController extends Controller
         }
         
         // Read NZX tickers if file exists
-        if (file_exists($nzxTickersPath)) {
+        if (is_readable($nzxTickersPath)) {
             $nzxTickersRaw = array_map('trim', file($nzxTickersPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
             $nzxTickers = collect($nzxTickersRaw)->map(function ($ticker) {
                 // NZX tickers already have .NZ suffix, extract base symbol
@@ -60,7 +64,7 @@ class StockPicksController extends Controller
         }
         
         // Read NASDAQ tickers if file exists
-        if (file_exists($nasdaqTickersPath)) {
+        if (is_readable($nasdaqTickersPath)) {
             $nasdaqTickersRaw = array_map('trim', file($nasdaqTickersPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
             $nasdaqTickers = collect($nasdaqTickersRaw)->map(function ($ticker) {
                 // NASDAQ tickers don't need suffix for most major stocks
@@ -74,7 +78,7 @@ class StockPicksController extends Controller
         }
         
         // Read NYSE tickers if file exists
-        if (file_exists($nyseTickersPath)) {
+        if (is_readable($nyseTickersPath)) {
             $nyseTickersRaw = array_map('trim', file($nyseTickersPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
             $nyseTickers = collect($nyseTickersRaw)->map(function ($ticker) {
                 // NYSE tickers don't need suffix for most major stocks
@@ -88,7 +92,7 @@ class StockPicksController extends Controller
         }
         
         // Read Crypto tickers if file exists
-        if (file_exists($cryptoTickersPath)) {
+        if (is_readable($cryptoTickersPath)) {
             $cryptoTickersRaw = array_map('trim', file($cryptoTickersPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
             $cryptoTickers = collect($cryptoTickersRaw)->map(function ($ticker) {
                 // Handle both formats: BTC-USD and HODL (some cryptos don't have -USD suffix)
