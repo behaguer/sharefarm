@@ -2,7 +2,6 @@
 import csv
 import io
 import os
-import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -48,11 +47,10 @@ def parse_pipe_file(text: str, symbol_column: str, exchange: str | None = None) 
 
 
 def write_tickers(path: Path, tickers: list[str]) -> None:
-    with tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", dir=path.parent, delete=False
-    ) as temporary_file:
+    temporary_path = path.with_suffix(path.suffix + ".tmp")
+    file_descriptor = os.open(str(temporary_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    with os.fdopen(file_descriptor, "w", encoding="utf-8") as temporary_file:
         temporary_file.write("\n".join(tickers) + "\n")
-        temporary_path = Path(temporary_file.name)
     os.replace(temporary_path, path)
 
 
