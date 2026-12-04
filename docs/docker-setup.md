@@ -16,9 +16,9 @@ bash quickstart.sh
 
 Both scripts prompt for the environment:
 
-- **Development** (default): loads `docker-compose.override.yml` and installs
+- **Development** (default): loads `docker-compose.dev.yml` and installs
   Composer development dependencies, including Pest.
-- **Production**: uses only `docker-compose.yml` and omits Composer development
+- **Production**: loads `docker-compose.prod.yml` and omits Composer development
   dependencies.
 
 For unattended use, pass `dev` or `production`:
@@ -38,6 +38,20 @@ The script:
 6. Refreshes ASX, NZX, NASDAQ, and NYSE ticker lists on the first successful run.
 
 Open http://localhost after setup completes.
+
+## Vue development with hot reload
+
+When developing Vue components, run Vite inside the Laravel container:
+
+```bash
+docker compose exec laravel npm run dev
+```
+
+Keep that command running in a separate terminal while you edit files in
+`app/resources/js/`.
+
+Use `http://localhost` for the app. Port `5173` is for the Vite dev server and
+HMR assets only.
 
 ## Environment
 
@@ -61,7 +75,7 @@ docker compose up -d --build --wait
 | --- | --- | --- |
 | `nginx` | Web server and FastCGI proxy | http://localhost |
 | `laravel` | PHP-FPM application | Internal port 9000 |
-| `mysql` | Application database | `localhost:3306` |
+| `mysql` | Application database | `localhost:3306` (Development only) |
 | `python-stock` | One-off stock and ticker tooling | Profile only |
 
 The Python image is not kept running. It is used with one-off `docker compose
@@ -92,7 +106,7 @@ valid lists.
 ```bash
 cp .env.docker.example .env.docker
 docker compose build
-docker compose up -d -V --wait
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d -V --wait
 docker compose --profile python run --rm python-stock python refresh_tickers.py
 ```
 

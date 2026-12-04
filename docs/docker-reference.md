@@ -41,6 +41,9 @@ docker compose exec laravel bash
 
 # Build frontend assets
 docker compose exec laravel npm run build
+
+# Start Vite dev server for Vue hot reload (Development mode)
+docker compose exec laravel npm run dev
 ```
 
 ## Database

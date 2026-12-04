@@ -1,0 +1,15 @@
+services:
+  mysql:
+    ports:
+      - "${DB_PORT:-3306}:3306"
+
+  laravel:
+    environment:
+      APP_DEBUG: "false"
+      APP_ENV: "production"
+    volumes:
+      - ./app:/app
+      - app_storage:/app/storage
+      - app_bootstrap:/app/bootstrap/cache
+      - /app/vendor
+      - /app/node_modules

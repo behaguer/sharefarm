@@ -68,11 +68,11 @@ if /I not "%SETUP_MODE%"=="dev" if /I not "%SETUP_MODE%"=="production" (
 :mode_selected
 if "%SETUP_MODE%"=="dev" (
     set "INSTALL_DEV=1"
-    set "COMPOSE_FILE=docker-compose.yml;docker-compose.override.yml"
+    set "COMPOSE_FILE=docker-compose.yml;docker-compose.dev.yml"
     echo [OK] Development mode selected
 ) else (
     set "INSTALL_DEV=0"
-    set "COMPOSE_FILE=docker-compose.yml"
+    set "COMPOSE_FILE=docker-compose.yml;docker-compose.prod.yml"
     echo [OK] Production mode selected
 )
 echo.
@@ -117,9 +117,19 @@ if errorlevel 1 (
     exit /b 1
 )
 
+if "%SETUP_MODE%"=="production" (
+    echo.
+    echo 3. Building frontend assets for production...
+    docker compose exec -T laravel npm run build
+    if errorlevel 1 (
+        echo [ERROR] Frontend build failed.
+        exit /b 1
+    )
+)
+
 if not exist .ticker-refresh-complete (
     echo.
-    echo 3. Refreshing exchange ticker lists...
+    echo 4. Refreshing exchange ticker lists...
     docker compose --profile python build python-stock
     if errorlevel 1 (
         echo [ERROR] Failed to build the ticker refresh service.

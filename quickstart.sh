@@ -66,11 +66,11 @@ fi
 
 if [ "$mode" = "dev" ]; then
     export INSTALL_DEV=1
-    export COMPOSE_FILE="docker-compose.yml:docker-compose.override.yml"
+    export COMPOSE_FILE="docker-compose.yml:docker-compose.dev.yml"
     echo -e "${GREEN}✓ Development mode selected${NC}"
 else
     export INSTALL_DEV=0
-    export COMPOSE_FILE="docker-compose.yml"
+    export COMPOSE_FILE="docker-compose.yml:docker-compose.prod.yml"
     echo -e "${GREEN}✓ Production mode selected${NC}"
 fi
 echo ""
@@ -102,9 +102,15 @@ echo ""
 echo "2. Starting services..."
 docker compose up -d -V --wait --wait-timeout 120
 
+if [ "$mode" = "production" ]; then
+    echo ""
+    echo "3. Building frontend assets for production..."
+    docker compose exec -T laravel npm run build
+fi
+
 if [ ! -f .ticker-refresh-complete ]; then
     echo ""
-    echo "3. Refreshing exchange ticker lists..."
+    echo "4. Refreshing exchange ticker lists..."
     docker compose --profile python build python-stock
     docker compose --profile python run --rm python-stock python refresh_tickers.py
     echo "Ticker lists refreshed" > .ticker-refresh-complete

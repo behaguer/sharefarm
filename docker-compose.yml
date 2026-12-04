@@ -8,8 +8,6 @@ services:
       MYSQL_DATABASE: ${DB_DATABASE:-sharefarm}
       MYSQL_USER: ${DB_USERNAME:-sharefarm}
       MYSQL_PASSWORD: ${DB_PASSWORD:-sharefarmpass}
-    ports:
-      - "${DB_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -38,8 +36,6 @@ services:
       DB_USERNAME: ${DB_USERNAME:-sharefarm}
       DB_PASSWORD: ${DB_PASSWORD:-sharefarmpass}
       APP_NAME: ShareFarm
-      APP_ENV: production
-      APP_DEBUG: "false"
       APP_URL: http://localhost
     depends_on:
       mysql:

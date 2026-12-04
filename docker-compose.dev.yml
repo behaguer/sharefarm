@@ -1,0 +1,25 @@
+## Development override. Use with:
+## docker compose -f docker-compose.yml -f docker-compose.dev.yml ...
+services:
+  mysql:
+    ports:
+      - "${DB_PORT:-3306}:3306"
+
+  laravel:
+    environment:
+      APP_DEBUG: "true"
+      APP_ENV: "local"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./app:/app
+      - ./ShareData:/ShareData:ro
+      - app_storage:/app/storage
+      - app_bootstrap:/app/bootstrap/cache
+      - /app/node_modules
+      - /app/vendor
+
+  nginx:
+    environment:
+      NGINX_HOST: localhost
+      NGINX_PORT: 80

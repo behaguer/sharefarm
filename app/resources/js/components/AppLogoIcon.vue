@@ -16,7 +16,7 @@ defineProps<Props>();
     <div class="display-block" :class="className">
         <img
             src="/img/hook-cropped.svg"
-            alt="Welcome to Piki"
+            alt="Welcome to ShareFarm"
             class="flex-1 dark:bg-[#161615] dark:text-[#EDEDEC] h-full w-full object-center"
         />
     </div>

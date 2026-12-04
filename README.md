@@ -32,6 +32,12 @@ quickstart.bat production
 
 Use the same `dev` or `production` argument with `quickstart.sh`.
 
+Compose files:
+
+- `docker-compose.yml`: shared services
+- `docker-compose.dev.yml`: development-only ports, mounts, and debug settings
+- `docker-compose.prod.yml`: production-only runtime settings
+
 The setup script creates `.env.docker`, builds the images, runs migrations,
 starts the services, and refreshes exchange ticker lists on the first successful
 run.
@@ -67,6 +73,22 @@ docker compose exec laravel php artisan test
 docker compose down
 ```
 
+## Vue hot-reload workflow (Development)
+
+Use this loop when editing files under `app/resources/js/`:
+
+```bash
+# Start containers in Development mode
+quickstart.bat dev
+
+# In a second terminal, start Vite and keep it running
+docker compose exec laravel npm run dev
+```
+
+Open `http://localhost` for the application. Do not browse directly to
+`http://localhost:5173`; that is the Vite dev server endpoint used by Laravel
+for hot assets.
+
 ## Refresh ticker lists
 
 The first quick start refreshes ASX, NZX, NASDAQ, and NYSE ticker lists. To
@@ -98,7 +120,7 @@ If you do not want to use the quick-start script:
 ```bash
 cp .env.docker.example .env.docker
 docker compose build
-docker compose up -d --wait
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
 ```
 
 Do not commit `.env.docker`; it contains local configuration and the generated

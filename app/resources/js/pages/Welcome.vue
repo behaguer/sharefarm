@@ -59,7 +59,7 @@ withDefaults(
                 >
                     <h1 class="mb-1 font-medium">Let's get started</h1>
                     <p class="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
-                        Welcome to Piki a share trading application. <br />Pseudo, Just for fun.
+                        Welcome to ShareFarm, a competitive trading application. <br />Pseudo, Just for fun.
                     </p>
                     <ul class="mb-4 flex flex-col lg:mb-6">
                         <li
@@ -148,7 +148,7 @@ withDefaults(
                                 target="_blank"
                                 class="inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white"
                             >
-                                Login to PIKI
+                                Login to ShareFarm
                             </a>
                         </li>
                     </ul>
@@ -158,7 +158,7 @@ withDefaults(
                 >
                     <img
                         src="/img/hook-cropped.svg"
-                        alt="Welcome to Piki"
+                        alt="Welcome to ShareFarm"
                         class="absolute flex-1 rounded-tl-lg rounded-tr-lg bg-white text-[13px] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-tl-none lg:rounded-bl-none lg:rounded-br-lg lg:p-20 dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d] bg-white p-6 pb-12 inset-0 h-full w-full object-center"
                     />
                 </div>

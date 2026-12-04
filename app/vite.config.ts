@@ -7,6 +7,23 @@ import { copyFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'fs';
 import { resolve, join } from 'path';
 
 export default defineConfig({
+    server: {
+        host: '0.0.0.0',
+        port: 5173,
+        strictPort: true,
+        watch: {
+            usePolling: true,
+            interval: 100,
+        },
+        cors: {
+            origin: 'http://localhost',
+            credentials: true,
+        },
+        hmr: {
+            host: 'localhost',
+        },
+        origin: 'http://localhost:5173',
+    },
     plugins: [
         laravel({
             input: ['resources/js/app.ts'],

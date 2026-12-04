@@ -18,4 +18,4 @@ __pycache__
 *.swo
 *.log
 .env.docker
-docker-compose.override.yml
+app/public/hot
