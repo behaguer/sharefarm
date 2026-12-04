@@ -1,6 +1,95 @@
-# Setup
-configure .env and config.py
-cd app 
-php artisan migrate
-cd ..\ShareData\
-python main.py setup
+# ShareFarm
+
+ShareFarm combines a Laravel 12, Vue 3, and Inertia application with a Python
+service for stock ticker and market data.
+
+## Prerequisites
+
+- Docker Desktop
+- Ports 80 and 3306 available
+
+## Start the application
+
+Run from the repository root:
+
+```bat
+quickstart.bat
+```
+
+On Linux or macOS:
+
+```bash
+bash quickstart.sh
+```
+
+The setup script creates `.env.docker`, builds the images, runs migrations,
+starts the services, and refreshes exchange ticker lists on the first successful
+run.
+
+Open:
+
+- Application: http://localhost
+- Health check: http://localhost/health
+- MySQL: `localhost:3306`
+
+Default development database credentials:
+
+- Database: `sharefarm`
+- Username: `sharefarm`
+- Password: `sharefarmpass`
+
+## Daily commands
+
+```bash
+# Service status
+docker compose ps
+
+# Logs
+docker compose logs -f
+
+# Run migrations
+docker compose exec laravel php artisan migrate
+
+# Run Laravel tests
+docker compose exec laravel php artisan test
+
+# Stop services
+docker compose down
+```
+
+## Refresh ticker lists
+
+The first quick start refreshes ASX, NZX, NASDAQ, and NYSE ticker lists. To
+refresh them manually:
+
+```bash
+docker compose --profile python run --rm python-stock python refresh_tickers.py
+```
+
+## Project layout
+
+- `app/`: Laravel application and Vue frontend
+- `ShareData/`: Python stock data and ticker tooling
+- `docker/`: Nginx and container support files
+- `docs/`: Setup, command, architecture, and verification guides
+
+## Documentation
+
+- [Docker setup](docs/docker-setup.md)
+- [Docker command reference](docs/docker-reference.md)
+- [Verification and troubleshooting](docs/verification.md)
+- [Architecture overview](docs/architecture.md)
+- [ShareData commands](ShareData/README.md)
+
+## Manual setup
+
+If you do not want to use the quick-start script:
+
+```bash
+cp .env.docker.example .env.docker
+docker compose build
+docker compose up -d --wait
+```
+
+Do not commit `.env.docker`; it contains local configuration and the generated
+Laravel application key.

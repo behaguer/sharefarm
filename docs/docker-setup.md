@@ -1,0 +1,102 @@
+# Docker setup
+
+## Quick start
+
+Run the setup script from the repository root.
+
+```bat
+quickstart.bat
+```
+
+Linux and macOS:
+
+```bash
+bash quickstart.sh
+```
+
+The script:
+
+1. Checks Docker and Docker Compose.
+2. Creates `.env.docker` from `.env.docker.example`.
+3. Generates the Laravel `APP_KEY` when needed.
+4. Builds and starts MySQL, Laravel, and Nginx.
+5. Runs Laravel migrations.
+6. Refreshes ASX, NZX, NASDAQ, and NYSE ticker lists on the first successful run.
+
+Open http://localhost after setup completes.
+
+## Environment
+
+Local Docker configuration is stored in `.env.docker`. The default values use
+MySQL on port 3306 with:
+
+- Database: `sharefarm`
+- Username: `sharefarm`
+- Password: `sharefarmpass`
+
+After changing Docker environment values, rebuild or recreate the affected
+services:
+
+```bash
+docker compose up -d --build --wait
+```
+
+## Services
+
+| Service | Purpose | Host access |
+| --- | --- | --- |
+| `nginx` | Web server and FastCGI proxy | http://localhost |
+| `laravel` | PHP-FPM application | Internal port 9000 |
+| `mysql` | Application database | `localhost:3306` |
+| `python-stock` | One-off stock and ticker tooling | Profile only |
+
+The Python image is not kept running. It is used with one-off `docker compose
+run` commands so it does not remain idle after setup.
+
+## First-run ticker refresh
+
+The quick-start script records a successful refresh in
+`.ticker-refresh-complete`. This file is local-only and ignored by Git. Delete it
+to make the next quick start refresh again:
+
+```bash
+del .ticker-refresh-complete
+```
+
+Or refresh immediately:
+
+```bash
+docker compose --profile python run --rm python-stock python refresh_tickers.py
+```
+
+The refresh updates the ASX, NZX, NASDAQ, and NYSE files in
+`ShareData/tickers/`. Files are replaced only after all remote sources return
+valid lists.
+
+## Manual setup
+
+```bash
+cp .env.docker.example .env.docker
+docker compose build
+docker compose up -d --wait
+docker compose --profile python run --rm python-stock python refresh_tickers.py
+```
+
+## Data and reset
+
+MySQL data persists in the `mysql_data` Docker volume. Normal restarts preserve
+it:
+
+```bash
+docker compose down
+docker compose up -d --wait
+```
+
+To reset all local Docker-managed data:
+
+```bash
+docker compose down -v
+```
+
+Warning: removing volumes deletes the local database. Back up anything needed
+before running this command.

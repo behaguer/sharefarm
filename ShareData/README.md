@@ -30,6 +30,23 @@ DB_CONFIG = {
 
 ## Usage
 
+### Refresh Ticker Lists
+
+With Docker, refresh all supported exchange lists manually:
+
+```bash
+docker compose --profile python run --rm python-stock python refresh_tickers.py
+```
+
+This updates the ASX, NZX, NASDAQ, and NYSE files atomically. The Docker quick
+start runs this automatically on its first successful setup.
+
+Without Docker, run:
+
+```bash
+python refresh_tickers.py
+```
+
 ### Setup Database
 ```bash
 python main.py setup
