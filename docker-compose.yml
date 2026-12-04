@@ -1,0 +1,104 @@
+services:
+  # MySQL Database Service
+  mysql:
+    image: mysql:8.0
+    container_name: sharefarm-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_DATABASE:-sharefarm}
+      MYSQL_USER: ${DB_USERNAME:-sharefarm}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-sharefarmpass}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sharefarm-network
+
+  # Laravel PHP-FPM Service
+  laravel:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sharefarm-laravel
+    env_file:
+      - .env.docker
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-sharefarm}
+      DB_USERNAME: ${DB_USERNAME:-sharefarm}
+      DB_PASSWORD: ${DB_PASSWORD:-sharefarmpass}
+      APP_NAME: ShareFarm
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://localhost
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./app:/app
+      - ./ShareData:/ShareData:ro
+      - app_storage:/app/storage
+      - app_bootstrap:/app/bootstrap/cache
+    networks:
+      - sharefarm-network
+
+  # Nginx Web Server
+  nginx:
+    image: nginx:alpine
+    container_name: sharefarm-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./app/public:/app/public:ro
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - laravel
+    networks:
+      - sharefarm-network
+
+  # Python Stock Data Service (optional)
+  python-stock:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    container_name: sharefarm-python
+    environment:
+      DB_HOST: mysql
+      DB_USER: ${DB_USERNAME:-sharefarm}
+      DB_PASSWORD: ${DB_PASSWORD:-sharefarmpass}
+      DB_NAME: ${DB_DATABASE:-sharefarm}
+      DB_PORT: 3306
+      STOCK_API_KEY: ${STOCK_API_KEY:-}
+      ALPHAVANTAGE_API_KEY: ${ALPHAVANTAGE_API_KEY:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./ShareData:/app
+      - stock_logs:/app/logs
+    networks:
+      - sharefarm-network
+    # Set to 'false' if you don't want this running by default
+    profiles: ["python"]
+
+volumes:
+  mysql_data:
+    driver: local
+  app_storage:
+    driver: local
+  app_bootstrap:
+    driver: local
+  stock_logs:
+    driver: local
+
+networks:
+  sharefarm-network:
+    driver: bridge

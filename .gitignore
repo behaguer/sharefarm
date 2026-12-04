@@ -171,3 +171,6 @@ config.py
 
 *.log
 vendor/
+
+# Local state for Docker first-run initialization
+/.ticker-refresh-complete

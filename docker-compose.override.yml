@@ -1,0 +1,38 @@
+# Docker Compose override for local development
+# Extends docker-compose.yml with development-specific settings
+# Automatically loaded by docker-compose
+
+services:
+  laravel:
+    # Enable debugging
+    environment:
+      APP_DEBUG: "true"
+      APP_ENV: "local"
+    # Mount current code for live editing
+    volumes:
+      - ./app:/app
+      - ./ShareData:/ShareData:ro
+      - app_storage:/app/storage
+      - app_bootstrap:/app/bootstrap/cache
+      # Exclude node_modules and vendor to avoid conflicts
+      - /app/node_modules
+      - /app/vendor
+
+  nginx:
+    # Expose more ports for development
+    ports:
+      - "80:80"
+    environment:
+      NGINX_HOST: localhost
+      NGINX_PORT: 80
+
+  python-stock:
+    volumes:
+      - ./ShareData:/app
+      - stock_logs:/app/logs
+
+volumes:
+  mysql_data:
+  app_storage:
+  app_bootstrap:
+  stock_logs:
