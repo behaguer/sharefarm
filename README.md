@@ -73,6 +73,29 @@ docker compose exec laravel php artisan test
 docker compose down
 ```
 
+## Important: starting after `docker compose down`
+
+Do not use bare `docker compose up` in this repository. The project uses
+mode-specific compose files.
+
+Use one of these:
+
+```bash
+# Development
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
+docker compose exec laravel npm run dev
+
+# Production
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
+docker compose exec laravel npm run build
+```
+
+If you see hashed asset 404 errors (`/build/assets/*.js`), rebuild assets:
+
+```bash
+docker compose exec laravel sh -c "rm -rf public/build && npm run build"
+```
+
 ## Vue hot-reload workflow (Development)
 
 Use this loop when editing files under `app/resources/js/`:

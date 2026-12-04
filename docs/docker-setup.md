@@ -39,6 +39,28 @@ The script:
 
 Open http://localhost after setup completes.
 
+## Starting after `docker compose down`
+
+Use the same mode-specific compose pair each time.
+
+Do not run bare `docker compose up` for this repository.
+
+```bash
+# Development
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
+docker compose exec laravel npm run dev
+
+# Production
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
+docker compose exec laravel npm run build
+```
+
+If frontend assets fail with 404 under `/build/assets/`, rebuild:
+
+```bash
+docker compose exec laravel sh -c "rm -rf public/build && npm run build"
+```
+
 ## Vue development with hot reload
 
 When developing Vue components, run Vite inside the Laravel container:

@@ -24,6 +24,18 @@ docker compose restart
 docker compose down
 ```
 
+### Start by mode (recommended)
+
+```bash
+# Development
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
+
+# Production
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
+```
+
+Avoid bare `docker compose up` in this repository.
+
 ## Laravel
 
 ```bash
