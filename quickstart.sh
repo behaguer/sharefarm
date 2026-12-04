@@ -1,6 +1,6 @@
 #!/bin/bash
 # Quick start script for ShareFarm Docker setup
-# Usage: bash quickstart.sh
+# Usage: bash quickstart.sh [dev|production]
 
 set -e
 
@@ -44,6 +44,37 @@ fi
 echo -e "${GREEN}✓ Docker Compose is installed${NC}"
 echo ""
 
+mode="${1:-}"
+if [ -z "$mode" ]; then
+    read -r -t 15 -p "Select environment [D]evelopment or [P]roduction (default: Development): " choice || choice="D"
+    choice="$(printf '%s' "$choice" | tr '[:lower:]' '[:upper:]')"
+    case "$choice" in
+        P|PROD|PRODUCTION) mode="production" ;;
+        *) mode="dev" ;;
+    esac
+else
+    mode="$(printf '%s' "$mode" | tr '[:upper:]' '[:lower:]')"
+    case "$mode" in
+        dev|development) mode="dev" ;;
+        prod|production) mode="production" ;;
+        *)
+            echo -e "${RED}✗ Invalid mode '$1'. Use dev or production.${NC}"
+            exit 1
+            ;;
+    esac
+fi
+
+if [ "$mode" = "dev" ]; then
+    export INSTALL_DEV=1
+    export COMPOSE_FILE="docker-compose.yml:docker-compose.override.yml"
+    echo -e "${GREEN}✓ Development mode selected${NC}"
+else
+    export INSTALL_DEV=0
+    export COMPOSE_FILE="docker-compose.yml"
+    echo -e "${GREEN}✓ Production mode selected${NC}"
+fi
+echo ""
+
 # Create .env.docker if it doesn't exist
 if [ ! -f .env.docker ]; then
     echo -e "${YELLOW}Creating .env.docker configuration...${NC}"
@@ -69,7 +100,7 @@ docker compose build --progress plain
 
 echo ""
 echo "2. Starting services..."
-docker compose up -d --wait --wait-timeout 120
+docker compose up -d -V --wait --wait-timeout 120
 
 if [ ! -f .ticker-refresh-complete ]; then
     echo ""
@@ -83,6 +114,7 @@ echo ""
 echo -e "${GREEN}╔════════════════════════════════════════════╗${NC}"
 echo -e "${GREEN}║   ✓ Setup Complete!                       ║${NC}"
 echo -e "${GREEN}╚════════════════════════════════════════════╝${NC}"
+echo "Environment: $mode"
 echo ""
 
 # Check if services are healthy

@@ -26,8 +26,13 @@ WORKDIR /app
 # Copy application files
 COPY app/ .
 
-# Install PHP dependencies
-RUN composer install --no-interaction --no-dev --prefer-dist
+# Install PHP dependencies. Development images include Pest and other test tools.
+ARG INSTALL_DEV=1
+RUN if [ "$INSTALL_DEV" = "1" ]; then \
+        composer install --no-interaction --prefer-dist; \
+    else \
+        composer install --no-interaction --no-dev --prefer-dist; \
+    fi
 
 # Install Node dependencies
 RUN curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - && \
@@ -47,4 +52,4 @@ EXPOSE 9000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD php -r "exit(file_exists('/app/bootstrap/cache/services.php') ? 0 : 1);"
 
-ENTRYPOINT ["sh", "-c", "php artisan migrate --force && exec php-fpm"]
+ENTRYPOINT ["sh", "-c", "rm -f bootstrap/cache/packages.php bootstrap/cache/services.php && php artisan package:discover --ansi && php artisan migrate --force && exec php-fpm"]

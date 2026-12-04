@@ -1,6 +1,6 @@
 @echo off
 REM Quick start script for ShareFarm Docker setup on Windows
-REM Usage: quickstart.bat
+REM Usage: quickstart.bat [dev|production]
 
 setlocal enabledelayedexpansion
 
@@ -44,6 +44,39 @@ if errorlevel 1 (
 echo [OK] Docker Compose is installed
 echo.
 
+set "SETUP_MODE=%~1"
+if defined SETUP_MODE goto :mode_argument
+
+choice /C DP /N /T 15 /D D /M "Select environment: [D] Development or [P] Production (default: Development)"
+if errorlevel 2 (
+    set "SETUP_MODE=production"
+) else (
+    set "SETUP_MODE=dev"
+)
+goto :mode_selected
+
+:mode_argument
+if /I "%SETUP_MODE%"=="dev" set "SETUP_MODE=dev"
+if /I "%SETUP_MODE%"=="development" set "SETUP_MODE=dev"
+if /I "%SETUP_MODE%"=="prod" set "SETUP_MODE=production"
+if /I "%SETUP_MODE%"=="production" set "SETUP_MODE=production"
+if /I not "%SETUP_MODE%"=="dev" if /I not "%SETUP_MODE%"=="production" (
+    echo [ERROR] Invalid mode "%~1". Use dev or production.
+    exit /b 1
+)
+
+:mode_selected
+if "%SETUP_MODE%"=="dev" (
+    set "INSTALL_DEV=1"
+    set "COMPOSE_FILE=docker-compose.yml;docker-compose.override.yml"
+    echo [OK] Development mode selected
+) else (
+    set "INSTALL_DEV=0"
+    set "COMPOSE_FILE=docker-compose.yml"
+    echo [OK] Production mode selected
+)
+echo.
+
 REM Create .env.docker if it doesn't exist
 if not exist .env.docker (
     echo Creating .env.docker configuration...
@@ -77,7 +110,7 @@ if errorlevel 1 (
 
 echo.
 echo 2. Starting services...
-docker compose up -d --wait --wait-timeout 120
+docker compose up -d -V --wait --wait-timeout 120
 if errorlevel 1 (
     echo [ERROR] Docker services failed to start.
     docker compose logs --tail=100
@@ -105,6 +138,7 @@ echo ===================================================
 echo   Setup Complete!
 echo ===================================================
 echo.
+echo Environment: %SETUP_MODE%
 
 echo.
 echo Service Status:

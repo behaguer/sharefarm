@@ -25,6 +25,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        INSTALL_DEV: ${INSTALL_DEV:-1}
     container_name: sharefarm-laravel
     env_file:
       - .env.docker
@@ -43,7 +45,6 @@ services:
       mysql:
         condition: service_healthy
     volumes:
-      - ./app:/app
       - ./ShareData:/ShareData:ro
       - app_storage:/app/storage
       - app_bootstrap:/app/bootstrap/cache

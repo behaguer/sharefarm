@@ -14,6 +14,20 @@ Linux and macOS:
 bash quickstart.sh
 ```
 
+Both scripts prompt for the environment:
+
+- **Development** (default): loads `docker-compose.override.yml` and installs
+  Composer development dependencies, including Pest.
+- **Production**: uses only `docker-compose.yml` and omits Composer development
+  dependencies.
+
+For unattended use, pass `dev` or `production`:
+
+```bash
+quickstart.bat dev
+quickstart.bat production
+```
+
 The script:
 
 1. Checks Docker and Docker Compose.
@@ -78,7 +92,7 @@ valid lists.
 ```bash
 cp .env.docker.example .env.docker
 docker compose build
-docker compose up -d --wait
+docker compose up -d -V --wait
 docker compose --profile python run --rm python-stock python refresh_tickers.py
 ```
 

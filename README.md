@@ -22,6 +22,16 @@ On Linux or macOS:
 bash quickstart.sh
 ```
 
+The startup script prompts for Development or Production mode. Development is
+the default and includes Pest and Laravel test tooling. For unattended setup:
+
+```bash
+quickstart.bat dev
+quickstart.bat production
+```
+
+Use the same `dev` or `production` argument with `quickstart.sh`.
+
 The setup script creates `.env.docker`, builds the images, runs migrations,
 starts the services, and refreshes exchange ticker lists on the first successful
 run.
@@ -50,7 +60,7 @@ docker compose logs -f
 # Run migrations
 docker compose exec laravel php artisan migrate
 
-# Run Laravel tests
+# Run Laravel tests (Development mode)
 docker compose exec laravel php artisan test
 
 # Stop services

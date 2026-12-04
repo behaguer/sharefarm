@@ -33,7 +33,7 @@ docker compose exec laravel php artisan migrate
 # Check application details
 docker compose exec laravel php artisan about
 
-# Run tests
+# Run tests (available when started in Development mode)
 docker compose exec laravel php artisan test
 
 # Open an interactive shell
@@ -80,7 +80,7 @@ docker compose --profile python run --rm python-stock python main.py summary
 ```bash
 # Rebuild after Dockerfile or dependency changes
 docker compose build --no-cache
-docker compose up -d --wait
+docker compose up -d -V --wait
 ```
 
 ## Full local reset
