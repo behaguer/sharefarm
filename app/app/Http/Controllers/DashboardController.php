@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Position;
+use App\Models\StockPick;
 use App\Models\StockPrice;
 use App\Models\Trade;
 use App\Models\ExchangeRate;
 use App\Models\Setting;
+use App\Services\StockPriceService;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -28,6 +30,21 @@ class DashboardController extends Controller
     public function getDashboardData(Request $request)
     {
         $user = auth()->user();
+
+        // Ensure recently completed purchases have three months of history before
+        // dashboard performance and charts are calculated.
+        $positions = Position::where('user_id', $user->id)
+            ->where('quantity', '>', 0)
+            ->get();
+
+        $priceService = app(StockPriceService::class);
+        foreach ($positions as $position) {
+            $stockPick = StockPick::where('user_id', $user->id)
+                ->where('ticker', $position->ticker)
+                ->first();
+            $exchange = $stockPick?->exchange;
+            $priceService->backfillThreeMonthsIfMissing($position->ticker, $exchange);
+        }
         
         // Update positions with current prices first
         $this->updatePositions();

@@ -132,6 +132,26 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
 docker compose --profile python run --rm python-stock python refresh_tickers.py
 ```
 
+## Fetch stock prices
+
+Fetch 90 days of historical prices for every active stock pick and existing
+position:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml exec laravel \
+  php artisan stocks:fetch-prices --days=90
+```
+
+Fetch one ticker directly:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml exec laravel \
+  php artisan stocks:fetch-prices --days=90 --ticker=AAPL
+```
+
+In production, replace `docker-compose.dev.yml` with
+`docker-compose.prod.yml`.
+
 ## Data and reset
 
 MySQL data persists in the `mysql_data` Docker volume. Normal restarts preserve

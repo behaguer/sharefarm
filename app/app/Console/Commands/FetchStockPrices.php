@@ -48,14 +48,21 @@ class FetchStockPrices extends Command
         
         $this->info("Fetching stock prices for the last {$days} days...");
 
-        // Get unique tickers from positions table
-        $query = Position::select('ticker')->distinct();
-        
+        // An explicit ticker is a direct fetch target. It must not require an
+        // existing position, since buy confirmation creates the trade/stock
+        // before a position or historical price necessarily exists.
         if ($specificTicker) {
-            $query->where('ticker', $specificTicker);
+            $tickers = [$specificTicker];
+        } else {
+            $positionTickers = Position::select('ticker')->distinct()->pluck('ticker')->toArray();
+            $stockPickTickers = StockPick::select('ticker')
+                ->where('active', true)
+                ->distinct()
+                ->pluck('ticker')
+                ->toArray();
+
+            $tickers = array_values(array_unique(array_merge($positionTickers, $stockPickTickers)));
         }
-        
-        $tickers = $query->pluck('ticker')->toArray();
 
         if (empty($tickers)) {
             $this->warn('No tickers found in positions table');
@@ -273,6 +280,10 @@ class FetchStockPrices extends Command
         // If we have stock pick info, use the exchange to determine format
         if ($stockPick && $stockPick->exchange === 'ASX') {
             return $ticker . '.AX'; // Australian stocks need .AX suffix for Yahoo Finance
+        }
+
+        if ($stockPick && $stockPick->exchange === 'NZX') {
+            return str_ends_with($ticker, '.NZ') ? $ticker : $ticker . '.NZ';
         }
         
         // Handle Australian stocks (already formatted)

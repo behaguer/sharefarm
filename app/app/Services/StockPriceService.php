@@ -5,9 +5,80 @@ namespace App\Services;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Models\StockPick;
+use App\Models\StockPrice;
 
 class StockPriceService
 {
+    /**
+     * Backfill approximately three months of historical data when a buy is complete.
+     * Existing platform data for the ticker is reused and no provider request is made.
+     */
+    public function backfillThreeMonthsIfMissing(StockPick|string $stockPick, ?string $exchange = null): bool
+    {
+        $ticker = is_string($stockPick) ? $stockPick : $stockPick->ticker;
+        $tickerExchange = is_string($stockPick) ? $exchange : $stockPick->exchange;
+
+        $tickerVariants = match ($tickerExchange) {
+            'ASX' => [$ticker, $ticker . '.AX'],
+            'NZX' => [$ticker, str_ends_with($ticker, '.NZ') ? $ticker : $ticker . '.NZ'],
+            default => [$ticker],
+        };
+
+        $tickerVariants = array_values(array_unique(array_filter($tickerVariants)));
+
+        $existingDataCount = StockPrice::query()
+            ->where(function ($query) use ($tickerVariants) {
+                $query->whereIn('ticker', $tickerVariants);
+
+                foreach ($tickerVariants as $ticker) {
+                    $query->orWhereRaw('LOWER(ticker) = ?', [strtolower($ticker)]);
+                }
+            })
+            ->where('date', '>=', now()->subDays(100)->toDateString())
+            ->distinct()
+            ->count('date');
+
+        if ($existingDataCount >= 60) {
+            Log::info('Skipping stock history backfill; three months of platform data exists', [
+                'ticker' => $ticker,
+                'exchange' => $tickerExchange,
+                'date_count' => $existingDataCount,
+            ]);
+            return true;
+        }
+
+        try {
+            $exitCode = Artisan::call('stocks:fetch-prices', [
+                '--days' => 90,
+                '--ticker' => $ticker,
+            ]);
+
+            if ($exitCode !== 0) {
+                Log::warning('Stock history backfill did not complete successfully', [
+                    'ticker' => $ticker,
+                    'exchange' => $tickerExchange,
+                    'exit_code' => $exitCode,
+                ]);
+                return false;
+            }
+
+            Log::info('Stock history backfill completed', [
+                'ticker' => $ticker,
+                'exchange' => $tickerExchange,
+                'days' => 90,
+            ]);
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Stock history backfill failed', [
+                'ticker' => $ticker,
+                'exchange' => $tickerExchange,
+                'error' => $e->getMessage(),
+            ]);
+            return false;
+        }
+    }
+
     /**
      * Fetch stock price using the Python ShareData system
      */

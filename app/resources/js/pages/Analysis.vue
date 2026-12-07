@@ -256,8 +256,8 @@ const chartKey = computed(() => {
       <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         
         <!-- Time Period Controls -->
-        <div class="flex flex-wrap justify-center gap-2 rounded-lg bg-white p-4 shadow">
-          <h3 class="w-full text-center text-lg font-medium text-gray-900 mb-3">Analysis Period</h3>
+        <div class="flex flex-wrap justify-center gap-2 rounded-lg border-sidebar-border/70 dark:border-sidebar-border bg-white dark:bg-gray-800 p-6 shadow">
+          <h3 class="w-full text-center text-lg font-medium text-black dark:text-white mb-3">Analysis Period</h3>
           <Button
             v-for="(label, period) in availablePeriods"
             :key="period"
@@ -391,7 +391,7 @@ const chartKey = computed(() => {
               </div>
               
               <!-- Statistics -->
-              <div class="mt-4 grid grid-cols-2 gap-4 rounded-lg bg-gray-50 p-4 sm:grid-cols-5">
+              <div class="mt-4 grid grid-cols-2 gap-4 rounded-lg bg-white dark:bg-gray-800 p-4 sm:grid-cols-5">
                 <div class="text-center">
                   <div class="text-xs font-medium text-gray-500">Min</div>
                   <div class="text-sm font-semibold">{{ formatCurrency(position.boxPlotData.stats.min) }}</div>

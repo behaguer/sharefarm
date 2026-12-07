@@ -43,6 +43,7 @@ const dashboardData = ref<any>(null)
 const dashboardLoading = ref(false)
 const stockChartData7d = ref<Record<string, any>>({})
 const stockChartData30d = ref<Record<string, any>>({})
+const stockChartData90d = ref<Record<string, any>>({})
 
 // Dynamic exchange rates - fetched from database/API
 const exchangeRates = ref<Record<string, number>>({
@@ -228,6 +229,16 @@ async function fetchStockChartData() {
         if (response30d.data && response30d.data.success) {
           stockChartData30d.value[ticker] = response30d.data.data
           console.log(`Successfully stored ${response30d.data.data.length} 30-day data points for ${ticker}`)
+        }
+
+        // Fetch 90-day history used by the three-month performance view.
+        console.log(`Fetching 90-day chart data for ${ticker}...`)
+        const response90d = await axios.get(`/api/stock-chart-data/${ticker}?days=90`)
+        console.log(`90-day chart data response for ${ticker}:`, response90d.data)
+
+        if (response90d.data && response90d.data.success) {
+          stockChartData90d.value[ticker] = response90d.data.data
+          console.log(`Successfully stored ${response90d.data.data.length} 90-day data points for ${ticker}`)
         }
       } catch (error) {
         console.warn(`Failed to fetch chart data for ${ticker}:`, error)
@@ -450,7 +461,7 @@ async function refreshPositions() {
                         <div>
                             <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Total Shares</p>
                             <p class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                                {{ totalShares.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 8 }) }}
+                                {{ totalShares.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) }}
                             </p>
                         </div>
                         <TrendingUp class="h-8 w-8 text-blue-600" />

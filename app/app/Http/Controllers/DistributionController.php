@@ -7,6 +7,7 @@ use App\Models\StockPick;
 use App\Models\StockPrice;
 use App\Models\Trade;
 use App\Models\ExchangeRate;
+use App\Services\StockPriceService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -697,6 +698,10 @@ class DistributionController extends Controller
                     'purchase_date' => $purchaseDate,
                     'buy_order_complete' => true,
                 ]);
+
+                // Backfill 90 days of history once a buy order is complete.
+                // This is best-effort and must not roll back or block the confirmed trade.
+                app(StockPriceService::class)->backfillThreeMonthsIfMissing($stockPick);
                 
                 \Log::info('Purchase confirmed and Trade created', [
                     'trade_id' => $trade->id,
