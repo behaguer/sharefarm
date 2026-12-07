@@ -11,5 +11,5 @@ services:
       - ./app:/app
       - app_storage:/app/storage
       - app_bootstrap:/app/bootstrap/cache
-      - /app/vendor
-      - /app/node_modules
+      - app_vendor:/app/vendor
+      - app_node_modules:/app/node_modules

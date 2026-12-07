@@ -95,7 +95,7 @@ docker compose --profile python run --rm python-stock python main.py summary
 ```bash
 # Rebuild after Dockerfile or dependency changes
 docker compose build --no-cache
-docker compose up -d -V --wait
+docker compose up -d --wait
 ```
 
 ## Full local reset

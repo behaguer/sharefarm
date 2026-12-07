@@ -16,8 +16,8 @@ services:
       - ./ShareData:/ShareData:ro
       - app_storage:/app/storage
       - app_bootstrap:/app/bootstrap/cache
-      - /app/node_modules
-      - /app/vendor
+      - app_node_modules:/app/node_modules
+      - app_vendor:/app/vendor
 
   nginx:
     environment:

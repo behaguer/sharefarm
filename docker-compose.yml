@@ -93,6 +93,10 @@ volumes:
     driver: local
   app_bootstrap:
     driver: local
+  app_vendor:
+    driver: local
+  app_node_modules:
+    driver: local
   stock_logs:
     driver: local
 

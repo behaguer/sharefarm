@@ -110,7 +110,7 @@ if errorlevel 1 (
 
 echo.
 echo 2. Starting services...
-docker compose up -d -V --wait --wait-timeout 120
+docker compose up -d --wait --wait-timeout 120
 if errorlevel 1 (
     echo [ERROR] Docker services failed to start.
     docker compose logs --tail=100

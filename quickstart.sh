@@ -100,7 +100,7 @@ docker compose build --progress plain
 
 echo ""
 echo "2. Starting services..."
-docker compose up -d -V --wait --wait-timeout 120
+docker compose up -d --wait --wait-timeout 120
 
 if [ "$mode" = "production" ]; then
     echo ""

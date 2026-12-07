@@ -128,7 +128,7 @@ valid lists.
 ```bash
 cp .env.docker.example .env.docker
 docker compose build
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d -V --wait
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
 docker compose --profile python run --rm python-stock python refresh_tickers.py
 ```
 
