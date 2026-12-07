@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
+import lightLogo from '../../img/share-farm-circle-icon-light.svg';
+import darkLogo from '../../img/share-farm-circle-icon-dark.svg';
 
 defineOptions({
     inheritAttrs: false,
@@ -15,9 +17,14 @@ defineProps<Props>();
 <template>
     <div class="display-block" :class="className">
         <img
-            src="/img/hook-cropped.svg"
-            alt="Welcome to ShareFarm"
-            class="flex-1 dark:bg-[#161615] dark:text-[#EDEDEC] h-full w-full object-center"
+            :src="lightLogo"
+            alt="ShareFarm"
+            class="h-full w-full object-contain dark:hidden"
+        />
+        <img
+            :src="darkLogo"
+            alt="ShareFarm"
+            class="hidden h-full w-full object-contain dark:block"
         />
     </div>
 </template>

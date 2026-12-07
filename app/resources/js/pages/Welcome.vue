@@ -2,14 +2,29 @@
 import { dashboard, login, register } from '@/routes';
 import { Head, Link } from '@inertiajs/vue3';
 
+import type { HTMLAttributes } from 'vue';
+import lightLogo from '../../img/share-farm-circle-icon-light.svg';
+import darkLogo from '../../img/share-farm-circle-icon-dark.svg';
+
+defineOptions({
+    inheritAttrs: false,
+});
+
+interface Props {
+    className?: HTMLAttributes['class'];
+}
+
 withDefaults(
     defineProps<{
         canRegister: boolean;
+        className?: HTMLAttributes['class'];
     }>(),
     {
         canRegister: true,
+        className: '',
     },
 );
+
 </script>
 
 <template>
@@ -156,11 +171,18 @@ withDefaults(
                 <div
                     class="relative -mb-px aspect-335/376 w-full shrink-0 overflow-hidden rounded-t-lg bg-[#fff2f2] lg:mb-0 lg:-ml-px lg:aspect-auto lg:w-[438px] lg:rounded-t-none lg:rounded-r-lg dark:bg-[#1D0002]"
                 >
-                    <img
-                        src="/img/hook-cropped.svg"
-                        alt="Welcome to ShareFarm"
-                        class="absolute flex-1 rounded-tl-lg rounded-tr-lg bg-white text-[13px] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-tl-none lg:rounded-bl-none lg:rounded-br-lg lg:p-20 dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d] bg-white p-6 pb-12 inset-0 h-full w-full object-center"
-                    />
+                    <div class="display-block" :class="className">
+                        <img
+                            :src="lightLogo"
+                            alt="ShareFarm"
+                            class="h-full w-full object-contain dark:hidden"
+                        />
+                        <img
+                            :src="darkLogo"
+                            alt="ShareFarm"
+                            class="hidden h-full w-full object-contain dark:block"
+                        />
+                    </div>
                 </div>
             </main>
         </div>
