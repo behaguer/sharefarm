@@ -18,6 +18,7 @@ interface BuyOrder {
   total_cost_usd?: number
   price_currency: string
   created_at: string
+  order_date?: string
   exchange_rate?: number
 }
 
@@ -51,12 +52,21 @@ const formattedOrders = computed(() => {
     // Ensure all values are numbers before calling toFixed
     const totalCost = Number(order.total_cost_local || order.total_cost_usd || 0)
     const pricePerShare = Number(order.price_per_share || 0)
+    const timestamp = order.order_date || order.created_at
+    const utcTimestamp = timestamp
+      ? /(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp)
+        ? timestamp
+        : `${timestamp.replace(' ', 'T')}Z`
+      : null
+    const purchaseDate = utcTimestamp ? new Date(utcTimestamp) : null
     
     return {
       ...order,
-      formatted_date: order.created_at ? new Date(order.created_at).toLocaleDateString('en-GB') : 'N/A',
-      formatted_time: order.created_at
-        ? new Date(order.created_at).toLocaleTimeString(undefined, {
+      formatted_date: purchaseDate
+        ? purchaseDate.toLocaleDateString('en-GB')
+        : 'N/A',
+      formatted_time: purchaseDate
+        ? purchaseDate.toLocaleTimeString(undefined, {
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit',
